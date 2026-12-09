@@ -1,0 +1,12 @@
+# Dữ liệu và kết quả đầu ra
+data/
+ket_qua/
+
+# Môi trường ảo
+.venv/
+
+# Cache của Python
+__pycache__/
+
+# Tệp cấu hình của IDE
+.vscode/
