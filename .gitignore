@@ -10,3 +10,10 @@ __pycache__/
 
 # Tệp cấu hình của IDE
 .vscode/
+
+# ERA5 data
+*.nc
+*.nc.*
+*.csv
+*.grib
+*.grb
