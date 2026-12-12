@@ -20,7 +20,7 @@ class BoNapGeoNames(BoNapDuLieu):
             Bang DataFrame chua du lieu vua nap.
 
         Ngoai le:
-            LoiDuLieuError: khi tep khong doc duoc hoac rong.
+            LoiDuLieu: khi tep khong doc duoc hoac rong.
         """
 
         path = self.kiem_tra_tep(duong_dan)

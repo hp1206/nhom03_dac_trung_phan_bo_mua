@@ -107,8 +107,8 @@ class BoNapDuLieu(ABC):
             Khong tra ve gia tri.
 
         Ngoai le:
-            LoiDuLieuError: khi bang du lieu rong.
-            ThieuCotError: khi thieu mot hoac nhieu cot bat buoc.
+            LoiDuLieu: khi bang du lieu rong.
+            ThieuCot: khi thieu mot hoac nhieu cot bat buoc.
         """
         if df.empty:
             raise LoiDuLieu("Bang du lieu rong.")
@@ -129,6 +129,5 @@ class BoNapDuLieu(ABC):
             Bang DataFrame chua du lieu vua nap.
 
         Ngoai le:
-            LoiDuLieuError: khi tep khong doc duoc hoac rong.
+            LoiDuLieu: khi tep khong doc duoc hoac rong.
         """
-        pass
