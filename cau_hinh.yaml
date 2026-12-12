@@ -1,0 +1,25 @@
+du_an:
+  nhom: "03"
+  thanh_vien:
+    - "24110221" # Do Hoang Phuc
+    - "24110222" # Huynh Hoang Phuc
+    - "24110225" # Nguyen Huu Phuoc
+  cau_hoi: >-
+    Trong giai doan 2024-8/2026, tan suat xuat hien mua va cuong do luong mua trung binh
+    theo cac khung gio trong ngay phan hoa nhu the nao giua ba mien Bac Bo, Trung Bo va Nam Bo.
+    Khung gio tan tam (16:00-19:00) co phai la khoang thoi gian ghi nhan ty le gio mua cao nhat hay khong?"
+  seed: 2026
+
+duong_dan:
+  era5_tho:
+    - "data/raw/"
+  geonames_tho: "data/raw/VN.txt"
+  thu_muc_ket_qua: "ket_qua"
+  thu_muc_hinh: "ket_qua/hinh"
+  thu_muc_bang: "ket_qua/bang"
+  tom_tat_json: "ket_qua/tom_tat.json"
+  nhat_ky_log: "ket_qua/nhat_ky.log"
+
+danh_sach_cot:
+  era5:
+  geonames:
