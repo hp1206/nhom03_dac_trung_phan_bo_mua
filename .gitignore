@@ -11,8 +11,8 @@ __pycache__/
 # Tệp cấu hình của IDE
 .vscode/
 
-<<<<<<< HEAD
 # Thư mục chứa các thử nghiệm trên máy
 labs/
-=======
 
+# Thư mục chứa các thử nghiệm trên máy
+labs/
