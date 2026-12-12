@@ -10,3 +10,6 @@ __pycache__/
 
 # Tệp cấu hình của IDE
 .vscode/
+
+# Thư mục chứa các thử nghiệm trên máy
+labs/
