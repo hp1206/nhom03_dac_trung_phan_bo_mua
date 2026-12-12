@@ -131,3 +131,4 @@ class BoNapDuLieu(ABC):
         Ngoai le:
             LoiDuLieuError: khi tep khong doc duoc hoac rong.
         """
+        pass
