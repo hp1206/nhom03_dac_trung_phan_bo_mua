@@ -64,14 +64,17 @@ class BoLamSach:
 
         ban_sao = df.copy()
         so_dong_vao = len(ban_sao)
-
+        # 0. Xoa cac cot khong can thiet
+        ban_sao = ban_sao.drop(columns=["number", "expver"])
         # 1. Chuan hoa kieu du lieu (vi du: ep kieu ngay gio, ep kieu so)
-
+        ban_sao["valid_time"] = pd.to_datetime(ban_sao["valid_time"], errors="coerce")
+        ban_sao["latitude"] = pd.to_numeric(ban_sao["latitude"], errors="coerce").astype("Float32")
+        ban_sao["longitude"] = pd.to_numeric(ban_sao["longitude"], errors="coerce").astype("Float32")
+        ban_sao["tp"] = pd.to_numeric(ban_sao["tp"], errors="coerce").astype("Float64")
         # 2. Chuan hoa danh muc theo quy tac trong self._cau_hinh["chuan_hoa_danh_muc"]
-        
 
         # 3. Xu ly ban ghi trung lap (drop_duplicates)
-
+        ban_sao = ban_sao.drop_duplicates(subset=["valid_time", "latitude", "longitude"])
         # 4. Xu ly gia tri thieu va loc nguong theo self._cau_hinh["nguong"]["lam_sach"]
 
         so_dong_ra = len(ban_sao)
