@@ -1,5 +1,6 @@
 import csv
 import pandas as pd
+import xarray as xr
 
 from pathlib import Path
 from .lop_co_so import BoNapDuLieu, LoiDuLieu

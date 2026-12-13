@@ -27,6 +27,12 @@ nguong:
 
 danh_sach_cot:
   era5:
+    - valid_time
+    - latitude
+    - longitude
+    - tp
+    - number
+    - expver
   geonames:
     - geonameid
     - name
