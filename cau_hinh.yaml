@@ -11,7 +11,10 @@ du_an:
   seed: 2026
 
 duong_dan:
-  era5_tho: "data/raw/era5_data.nc"
+  era5_tho:
+    - "data/raw/era5_2024.nc"
+    - "data/raw/era5_2025.nc"
+    - "data/raw/era5_2026.nc"
   geonames_tho: "data/raw/VN.txt"
   bang_tra_cuu_mien: "data/external/tinh_mien.csv"
   thu_muc_ket_qua: "ket_qua"
