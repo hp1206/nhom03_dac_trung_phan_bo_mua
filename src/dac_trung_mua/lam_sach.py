@@ -4,7 +4,6 @@ import geopandas as gpd
 import numpy as np
 
 from pathlib import Path
-from .lop_co_so import LoiDuLieu, LoiThieuCot
 from .cau_hinh import CauHinh
 
 
@@ -112,11 +111,7 @@ def lam_sach(df: pd.DataFrame) -> pd.DataFrame:
         df: Bang du lieu tho can lam sach.
 
     Tra ve:
-        Bang du lieu da duoc lam sach.
-
-    Ngoai le:
-        DuLieuRongError: Khi bang rong hoac cot bat buoc toan gia tri thieu.
-        ThieuCotError: Khi thieu cot bat buoc trong cau_hinh.yaml.
+        Bang du lieu da duoc lam sach.   
     """
-    return BoLamSachGeoNames(CauHinh.tu_yaml).thuc_hien(df)
+    return BoLamSachGeoNames(CauHinh.tu_yaml()).thuc_hien(df)
 
