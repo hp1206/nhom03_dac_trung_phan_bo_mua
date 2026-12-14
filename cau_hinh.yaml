@@ -81,6 +81,16 @@ nap:
       - modification_date
     cot_su_dung:
       # Phuoc
+      - geonameid
+      - name
+      - asciiname
+      - latitude
+      - longitude
+      - feature_class
+      - feature_code
+      - country_code
+      - admin1_code
+      - population
   tinh_mien:
     danh_sach_cot:
       - ten_tinh
@@ -107,6 +117,14 @@ lam_sach:
     ma_phan_loai_can_dung:
       - "A"
       - "P"
-
+    ma_lich_su:
+      - "ADM1H"
+      - "ADM2H"
+      - "ADM3H"
+      - "ADM4H"
+      - "PCLH"
+      - "PPLH"
+      - "PPLCH"
+    buoc_luoi: 0.25
 phan_tich:
 bieu_do:
