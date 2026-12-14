@@ -11,7 +11,10 @@ du_an:
   seed: 2026
 
 duong_dan:
-  era5_tho: "data/raw/era5_data.nc"
+  era5_tho:
+    - "data/raw/era5_2024.nc"
+    - "data/raw/era5_2025.nc"
+    - "data/raw/era5_2026.nc"
   geonames_tho: "data/raw/VN.txt"
   bang_tra_cuu_mien: "data/external/tinh_mien.csv"
   thu_muc_ket_qua: "ket_qua"
@@ -21,9 +24,18 @@ duong_dan:
   nhat_ky_log: "ket_qua/nhat_ky.log"
 
 nguong:
+  lam_sach:
+    - tp_min: 0.0
+    - tp_max: 500
 
 danh_sach_cot:
   era5:
+    - valid_time
+    - latitude
+    - longitude
+    - tp
+    - number
+    - expver
   geonames:
     - geonameid
     - name
@@ -44,3 +56,11 @@ danh_sach_cot:
     - dem
     - timezone
     - modification_date
+  
+  danh_sach_cot_bat_buoc:
+    era5:
+      - valid_time
+      - latitude
+      - longitude
+      - tp
+
