@@ -24,6 +24,9 @@ duong_dan:
   nhat_ky_log: "ket_qua/nhat_ky.log"
 
 nguong:
+  lam_sach:
+    - tp_min: 0.0
+    - tp_max: 500
 
 danh_sach_cot:
   era5:
@@ -53,3 +56,11 @@ danh_sach_cot:
     - dem
     - timezone
     - modification_date
+  
+  danh_sach_cot_bat_buoc:
+    era5:
+      - valid_time
+      - latitude
+      - longitude
+      - tp
+

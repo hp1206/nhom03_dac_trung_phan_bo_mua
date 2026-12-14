@@ -33,7 +33,7 @@ class BoLamSach:
             df: Bang du lieu can kiem tra.
 
         Ngoai le:
-            DuLieuRong: Khi df rong hoac co cot bat buoc toan gia tri thieu.
+            LoiDuLieu: Khi df rong hoac co cot bat buoc toan gia tri thieu.
             ThieuCot: Khi df thieu mot hoac nhieu cot bat buoc.
         """
         if df.empty:
@@ -64,34 +64,53 @@ class BoLamSach:
 
         ban_sao = df.copy()
         so_dong_vao = len(ban_sao)
-        # 0. Xoa cac cot khong can thiet
-        ban_sao = ban_sao.drop(columns=["number", "expver"], errors= "ignore")
-        # 1. Chuan hoa kieu du lieu (vi du: ep kieu ngay gio, ep kieu so)
-        ban_sao["valid_time"] = pd.to_datetime(ban_sao["valid_time"], errors="coerce")
+
+        # 0. Uu tien dong co gia tri tp va expver='0001' truoc '0005'
+        ban_sao = (
+            ban_sao.assign(_tp_na=ban_sao["tp"].isna())
+            .sort_values(["_tp_na", "expver"])
+            .drop_duplicates(subset=["valid_time", "latitude", "longitude"], keep="first")
+            .drop(columns=["_tp_na"])
+        )
+
+        # 1. Xoa han cot number va expver
+        ban_sao = ban_sao.drop(columns=["number", "expver"], errors="ignore")
+
+        # 2. Chuan hoa kieu du lieu cho cac cot va dua cot valid_time ve UTC+7
+        ban_sao["valid_time"] = pd.to_datetime(ban_sao["valid_time"], errors="coerce") + pd.Timedelta(hours=7)
         ban_sao["latitude"] = pd.to_numeric(ban_sao["latitude"], errors="coerce").astype("Float32")
         ban_sao["longitude"] = pd.to_numeric(ban_sao["longitude"], errors="coerce").astype("Float32")
-        ban_sao["tp"] = pd.to_numeric(ban_sao["tp"], errors="coerce").astype("Float64")
-        # 2. Chuan hoa danh muc theo quy tac trong self._cau_hinh["chuan_hoa_danh_muc"]
 
-        # 3. Xu ly ban ghi trung lap (drop_duplicates)
-        ban_sao = ban_sao.drop_duplicates(subset=["valid_time", "latitude", "longitude"])
-        # 4. Xu ly gia tri thieu va loc nguong theo self._cau_hinh["nguong"]["lam_sach"]
+        # 3. Chuyen don vi cot tp tu m qua mm va khu nhieu so hoc am gan 0
+        ban_sao["tp"] = pd.to_numeric(ban_sao["tp"], errors="coerce").astype("Float64") * 1000
+        ban_sao.loc[(ban_sao["tp"] < 0) & (ban_sao["tp"] > -1e-3), "tp"] = 0.0
 
+        # 4. Loai bo khoa chinh bi loi ep kieu va xu ly ban ghi trung lap
+        ban_sao = ban_sao.dropna(subset=["valid_time", "latitude", "longitude"])
+        ban_sao = ban_sao.drop_duplicates(subset=["valid_time", "latitude", "longitude"], keep="first")
+
+        # 5. Xu ly gia tri thieu va loc nguong theo self._cau_hinh["nguong"]["lam_sach"]
+        nguong = self._cau_hinh.get("nguong", {}).get("lam_sach", {})
+        ban_sao = ban_sao.dropna(subset=["tp"])
+        if "tp_min" in nguong:
+            ban_sao = ban_sao[ban_sao["tp"] >= nguong["tp_min"]]
+        if "tp_max" in nguong:
+            ban_sao = ban_sao[ban_sao["tp"] <= nguong["tp_max"]]
+
+        ban_sao = ban_sao.reset_index(drop=True)
         so_dong_ra = len(ban_sao)
 
         logger.info(
-            "Lam sach xong: vao=%d, ra=%d, bi_loai=%d",
-            so_dong_vao,
-            so_dong_ra,
-            so_dong_vao - so_dong_ra,
+            f"Lam sach xong: vao={so_dong_vao}, ra={so_dong_ra}, bi_loai={so_dong_vao - so_dong_ra}"
         )
 
         return ban_sao
 
+
     def tinh_thong_ke(
         self,
         truoc: pd.DataFrame,
-        sau: pd.DataFrame
+        sau: pd.DataFrame,
     ) -> dict[str, int]:
         """
         Thong ke so luong o/dong da xu ly giua hai bang truoc va sau.
@@ -104,14 +123,64 @@ class BoLamSach:
             Tu dien gom 4 khoa:
             gia_tri_thieu, ban_ghi_trung, kieu_sai, danh_muc_chuan_hoa.
         """
-        # Tinh toan chinh xac so lieu dua tren quy tac trong self._cau_hinh
+        cot_kiem_tra = self._cau_hinh["danh_sach_cot_bat_buoc"]["era5"]
+
+        # 1. Dem so o sai kieu du lieu (ban dau khong NaN nhung ep kieu bi NaN/NaT)
+        kieu_sai = 0
+        for cot in cot_kiem_tra:
+            khong_thieu_goc = truoc[cot].notna()
+            if cot == "valid_time":
+                ep_kieu = pd.to_datetime(truoc[cot], errors="coerce")
+            else:
+                ep_kieu = pd.to_numeric(truoc[cot], errors="coerce")
+            kieu_sai += int((khong_thieu_goc & ep_kieu.isna()).sum())
+
+        # 2. Hop nhat expver (neu co) giong Buoc 0 cua thuc_hien
+        # Tranh dem nham phan bu cheo giua '0001' va '0005' la thieu hoac trung
+        if "expver" in truoc.columns and "tp" in truoc.columns:
+            bang_hop_nhat = (
+                truoc.assign(_tp_na=truoc["tp"].isna())
+                .sort_values(["_tp_na", "expver"])
+                .drop_duplicates(
+                    subset=["valid_time", "latitude", "longitude"],
+                    keep="first",
+                )
+                .drop(columns=["_tp_na"])
+            )
+        else:
+            bang_hop_nhat = truoc
+
+        # 3. Dem tong so o gia tri thieu (NaN) tren cac cot du lieu chinh
+        gia_tri_thieu = int(bang_hop_nhat[cot_kiem_tra].isna().sum().sum())
+
+        # 4. Dem so ban ghi trung lap theo khoa chinh (sau khi da hop nhat expver)
+        khoa_chinh = [
+            c for c in ["valid_time", "latitude", "longitude"]
+            if c in bang_hop_nhat.columns
+        ]
+        ban_ghi_trung = (
+            int(bang_hop_nhat.duplicated(subset=khoa_chinh).sum())
+            if khoa_chinh
+            else 0
+        )
+
+        # 5. Dem so o danh muc da duoc chuan hoa theo cau_hinh["chuan_hoa_danh_muc"]
+        danh_muc_chuan_hoa = 0
+        quy_tac_dm = self._cau_hinh.get("chuan_hoa_danh_muc", {})
+        if isinstance(quy_tac_dm, dict):
+            for cot, anh_xa in quy_tac_dm.items():
+                if cot in truoc.columns and isinstance(anh_xa, dict):
+                    goc = truoc[cot].dropna().astype("string")
+                    da_sua = goc.str.strip().replace(anh_xa)
+                    danh_muc_chuan_hoa += int((goc != da_sua).sum())
 
         return {
-            "gia_tri_thieu": int(...),
-            "ban_ghi_trung": int(...),
-            "kieu_sai": int(...),
-            "danh_muc_chuan_hoa": int(...),
+            "gia_tri_thieu": gia_tri_thieu,
+            "ban_ghi_trung": ban_ghi_trung,
+            "kieu_sai": kieu_sai,
+            "danh_muc_chuan_hoa": danh_muc_chuan_hoa,
         }
+
 
 
 def lam_sach(df: pd.DataFrame) -> pd.DataFrame:
