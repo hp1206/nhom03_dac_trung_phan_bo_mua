@@ -7,14 +7,14 @@ du_an:
   cau_hoi: >-
     Trong giai doan 1/2024-8/2026, tan suat xuat hien mua va cuong do luong mua trung binh
     theo cac khung gio trong ngay phan hoa nhu the nao giua ba mien Bac Bo, Trung Bo va Nam Bo.
-    Khung gio tan tam (16:00-19:00) co phai la khoang thoi gian ghi nhan ty le gio mua cao nhat hay khong?"
+    Khung gio tan tam (16:00-19:00) co phai la khoang thoi gian ghi nhan ty le gio mua cao nhat hay khong?    
   seed: 2026
 
 duong_dan:
   era5_tho:
     - "data/raw/era5_2024.nc"
     - "data/raw/era5_2025.nc"
-    - "data/raw/era5_2026.nc"
+    - "data/raw/era5_2026_01_08.nc"
   geonames_tho: "data/raw/VN.txt"
   bang_tra_cuu_mien: "data/external/tinh_mien.csv"
   thu_muc_ket_qua: "ket_qua"
@@ -23,44 +23,89 @@ duong_dan:
   tom_tat_json: "ket_qua/tom_tat.json"
   nhat_ky_log: "ket_qua/nhat_ky.log"
 
-nguong:
-  lam_sach:
-    - tp_min: 0.0
-    - tp_max: 500
-
-danh_sach_cot:
+nap:
   era5:
-    - valid_time
-    - latitude
-    - longitude
-    - tp
-    - number
-    - expver
-  geonames:
-    - geonameid
-    - name
-    - asciiname
-    - alternatenames
-    - latitude
-    - longitude
-    - feature_class
-    - feature_code
-    - country_code
-    - cc2
-    - admin1_code
-    - admin2_code
-    - admin3_code
-    - admin4_code
-    - population
-    - elevation
-    - dem
-    - timezone
-    - modification_date
-  
-  danh_sach_cot_bat_buoc:
-    era5:
+    bien_phan_tich: "tp"
+    danh_sach_cot:
       - valid_time
       - latitude
       - longitude
       - tp
+      - number
+      - expver
+    cot_su_dung:
+      - valid_time
+      - latitude
+      - longitude
+      - tp
+    tai_api:
+      dataset: "reanalysis-era5-single-levels"
+      bien_phan_tich: "total_precipitation"
+      dinh_dang: "netcdf"
+      khung_toa_do:
+        bac: 23.5
+        tay: 102.0
+        nam: 8.5
+        dong: 110.0
+      cac_giai_doan:
+        - nam: 2024
+          thang: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+          tep_dich: "data/raw/era5_vn_tp_2024.nc"
+        - nam: 2025
+          thang: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+          tep_dich: "data/raw/era5_vn_tp_2025.nc"
+        - nam: 2026
+          thang: [1, 2, 3, 4, 5, 6, 7, 8]
+          tep_dich: "data/raw/era5_vn_tp_2026_01_08.nc"
+  geonames:
+    danh_sach_cot:
+      - geonameid
+      - name
+      - asciiname
+      - alternatenames
+      - latitude
+      - longitude
+      - feature_class
+      - feature_code
+      - country_code
+      - cc2
+      - admin1_code
+      - admin2_code
+      - admin3_code
+      - admin4_code
+      - population
+      - elevation
+      - dem
+      - timezone
+      - modification_date
+    cot_su_dung:
+      # Phuoc
+  tinh_mien:
+    danh_sach_cot:
+      - ten_tinh
+      - ten_chuan
+      - vung_kt_xh
+      - mien
+      - mien_day_du
+    cot_su_dung:
+      - ten_tinh
+      - ten_chuan
+      - vung_kt_xh
+      - mien
+      - mien_day_du
 
+lam_sach:
+  era5:
+    he_so_doi_don_vi: 1000.0 # Tu m sang mm
+    gia_tri_toi_thieu: 0.0
+    gia_tri_toi_da: 500.0
+    mui_gio_bu: 7
+  geonames:
+    ma_quoc_gia: "VN"
+    ma_tinh_chuan: "ADM1"
+    ma_phan_loai_can_dung:
+      - "A"
+      - "P"
+
+phan_tich:
+bieu_do:
