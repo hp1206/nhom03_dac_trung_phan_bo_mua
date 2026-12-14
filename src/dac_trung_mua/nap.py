@@ -4,12 +4,13 @@ import xarray as xr
 
 from pathlib import Path
 from .lop_co_so import BoNapDuLieu, LoiDuLieu
-from .cau_hinh import DOC
+from .cau_hinh import CauHinh
 
 class BoNapGeoNames(BoNapDuLieu):
     """Bo nap du lieu GeoNames tu tep TXT."""
-    def __init__(self):
+    def __init__(self, cau_hinh: CauHinh):
         super().__init__("GeoNames")
+        self._quy_tac = cau_hinh.nap.geonames
 
     def nap(self, duong_dan: str | Path) -> pd.DataFrame:
         """Doc du lieu tho tu tep va tra ve bang pandas.DataFrame.
@@ -25,7 +26,7 @@ class BoNapGeoNames(BoNapDuLieu):
         """
 
         path = self.kiem_tra_tep(duong_dan)
-        ten_cot = DOC["danh_sach_cot"]["geonames"]
+        ten_cot = self._quy_tac.danh_sach_cot
 
         try:
             df = pd.read_csv(
@@ -41,15 +42,16 @@ class BoNapGeoNames(BoNapDuLieu):
         except (OSError, UnicodeDecodeError, pd.errors.ParserError) as e:
             raise LoiDuLieu(f"Khong the doc tep Geonames: {e}") from e
 
-        self.kiem_tra_cot(df, ten_cot)
+        self.kiem_tra_cot(df, self._quy_tac.cot_su_dung)
 
         return df
 
 class BoNapDuLieuERA5(BoNapDuLieu):
     """Bo nap du lieu cho du lieu ERA5."""
 
-    def __init__(self):
+    def __init__(self, cau_hinh: CauHinh):
         super().__init__("ERA5")
+        self._quy_tac = cau_hinh.nap.era5
 
     def nap(self, duong_dan: str | Path | list[str | Path]) -> pd.DataFrame:
         """Doc du lieu tho tu mot hoac nhieu tep .nc va tra ve bang pandas.DataFrame.
@@ -67,7 +69,6 @@ class BoNapDuLieuERA5(BoNapDuLieu):
         else:
             cac_tep = [self.kiem_tra_tep(duong_dan)]
 
-        ten_cot = DOC["danh_sach_cot"]["era5"]
         danh_sach_df: list[pd.DataFrame] = []
 
         try:
@@ -85,6 +86,6 @@ class BoNapDuLieuERA5(BoNapDuLieu):
                 f"Khong the doc tep ERA5: {e}"
             ) from e
 
-        self.kiem_tra_cot(df, ten_cot)
+        self.kiem_tra_cot(df, self._quy_tac.cot_su_dung)
 
         return df
