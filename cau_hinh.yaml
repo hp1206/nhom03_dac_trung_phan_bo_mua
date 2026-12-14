@@ -14,6 +14,7 @@ duong_dan:
   era5_tho: "data/raw/era5_data.nc"
   geonames_tho: "data/raw/VN.txt"
   bang_tra_cuu_mien: "data/external/tinh_mien.csv"
+  ranh_gioi_hanh_chinh_cap_tinh: "data/external/vnm_admin1.geojson"
   thu_muc_ket_qua: "ket_qua"
   thu_muc_hinh: "ket_qua/hinh"
   thu_muc_bang: "ket_qua/bang"
@@ -44,3 +45,54 @@ danh_sach_cot:
     - dem
     - timezone
     - modification_date
+
+lam_sach:
+  geonames:
+    feature_class:
+      - A
+      - P
+    do_phan_giai: 0.25
+    tinh_sang_vung:
+      # Miền Bắc
+      "Cao Bằng": "Bắc"
+      "Điện Biên": "Bắc"
+      "Lai Châu": "Bắc"
+      "Lạng Sơn": "Bắc"
+      "Lào Cai": "Bắc"
+      "Sơn La": "Bắc"
+      "Thái Nguyên": "Bắc"
+      "Tuyên Quang": "Bắc"
+      "Phú Thọ": "Bắc"
+      "Quảng Ninh": "Bắc"
+      "Hà Nội": "Bắc"
+      "Bắc Ninh": "Bắc"
+      "Hải Phòng": "Bắc"
+      "Hưng Yên": "Bắc"
+      "Ninh Bình": "Bắc"
+
+      # Miền Trung
+      "Thanh Hóa": "Trung"
+      "Nghệ An": "Trung"
+      "Hà Tĩnh": "Trung"
+      "Quảng Trị": "Trung"
+      "Huế": "Trung"
+      "Đà Nẵng": "Trung"
+      "Quảng Ngãi": "Trung"
+      "Gia Lai": "Trung"
+      "Đắk Lắk": "Trung"
+      "Khánh Hòa": "Trung"
+      "Lâm Đồng": "Trung"
+
+      # Miền Nam
+      "An Giang": "Nam"
+      "Cà Mau": "Nam"
+      "Cần Thơ": "Nam"
+      "Đồng Nai": "Nam"
+      "Đồng Tháp": "Nam"
+      "Tây Ninh": "Nam"
+      "TP. Hồ Chí Minh": "Nam"
+      "Vĩnh Long": "Nam"
+
+      # Hai khu vực đảo
+      "Paracel Islands": "Trung"
+      "Spratly Islands": "Nam"
