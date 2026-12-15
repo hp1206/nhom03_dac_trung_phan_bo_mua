@@ -484,7 +484,13 @@ class LamSachGeoNames:
     ma_quoc_gia: str
     ma_tinh_chuan: str
     ma_phan_loai_can_dung: tuple[str, ...]
+    ma_lich_su: tuple[str, ...]
+    buoc_luoi: float
 
+    def __post_init__(self,) -> None:
+        if self.buoc_luoi <= 0:
+            raise LoiCauHinh("'lam_sach.geonames.buoc_luoi' phai > 0.")
+        
     @classmethod
     def tu_dict(cls, raw: object) -> "LamSachGeoNames":
         """Tao LamSachGeoNames tu dict.
@@ -508,6 +514,14 @@ class LamSachGeoNames:
             ma_phan_loai_can_dung=_kt_tuple_chuoi(
                 _lay(raw, "ma_phan_loai_can_dung", "lam_sach.geonames"),
                 "ma_phan_loai_can_dung",
+            ),
+            ma_lich_su=_kt_chuoi(
+                _lay(raw, "ma_lich_su", "lam_sach.geonames"),
+                "ma_lich_su",
+            ),
+            buoc_luoi=_kt_so_thuc(
+                _lay(raw, "buoc_luoi", "lam_sach.geonames"),
+                "buoc_luoi"
             ),
         )
 

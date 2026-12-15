@@ -7,7 +7,7 @@ du_an:
   cau_hoi: >-
     Trong giai doan 1/2024-8/2026, tan suat xuat hien mua va cuong do luong mua trung binh
     theo cac khung gio trong ngay phan hoa nhu the nao giua ba mien Bac Bo, Trung Bo va Nam Bo.
-    Khung gio tan tam (16:00-19:00) co phai la khoang thoi gian ghi nhan ty le gio mua cao nhat hay khong?    
+    Khung gio tan tam (16:00-19:00) co phai la khoang thoi gian ghi nhan ty le gio mua cao nhat hay khong?
   seed: 2026
 
 duong_dan:
@@ -17,6 +17,7 @@ duong_dan:
     - "data/raw/era5_2026_01_08.nc"
   geonames_tho: "data/raw/VN.txt"
   bang_tra_cuu_mien: "data/external/tinh_mien.csv"
+  ranh_gioi_hanh_chinh_cap_tinh: "data/external/vnm_admin1.geojson"
   thu_muc_ket_qua: "ket_qua"
   thu_muc_hinh: "ket_qua/hinh"
   thu_muc_bang: "ket_qua/bang"
@@ -80,6 +81,16 @@ nap:
       - modification_date
     cot_su_dung:
       # Phuoc
+      - geonameid
+      - name
+      - asciiname
+      - latitude
+      - longitude
+      - feature_class
+      - feature_code
+      - country_code
+      - admin1_code
+      - population
   tinh_mien:
     danh_sach_cot:
       - ten_tinh
@@ -106,6 +117,14 @@ lam_sach:
     ma_phan_loai_can_dung:
       - "A"
       - "P"
-
+    ma_lich_su:
+      - "ADM1H"
+      - "ADM2H"
+      - "ADM3H"
+      - "ADM4H"
+      - "PCLH"
+      - "PPLH"
+      - "PPLCH"
+    buoc_luoi: 0.25
 phan_tich:
 bieu_do:
