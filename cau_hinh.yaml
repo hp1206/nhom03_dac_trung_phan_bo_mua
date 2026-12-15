@@ -17,7 +17,7 @@ duong_dan:
     - "data/raw/era5_2026_01_08.nc"
   geonames_tho: "data/raw/VN.txt"
   bang_tra_cuu_mien: "data/external/tinh_mien.csv"
-  ranh_gioi_hanh_chinh_cap_tinh: "data/external/vnm_admin1.geojson"
+  ranh_gioi_tinh: "data/external/vnm_admin1.geojson"
   thu_muc_ket_qua: "ket_qua"
   thu_muc_hinh: "ket_qua/hinh"
   thu_muc_bang: "ket_qua/bang"
@@ -80,7 +80,6 @@ nap:
       - timezone
       - modification_date
     cot_su_dung:
-      # Phuoc
       - geonameid
       - name
       - asciiname
@@ -117,14 +116,7 @@ lam_sach:
     ma_phan_loai_can_dung:
       - "A"
       - "P"
-    ma_lich_su:
-      - "ADM1H"
-      - "ADM2H"
-      - "ADM3H"
-      - "ADM4H"
-      - "PCLH"
-      - "PPLH"
-      - "PPLCH"
+    ma_lich_su: "H"
     buoc_luoi: 0.25
 phan_tich:
 bieu_do:
