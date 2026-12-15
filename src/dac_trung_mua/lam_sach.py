@@ -115,3 +115,266 @@ def lam_sach(df: pd.DataFrame) -> pd.DataFrame:
     """
     return BoLamSachGeoNames(CauHinh.tu_yaml()).thuc_hien(df)
 
+class BoLamSachERA5:
+    """Lop thuc hien lam sach du lieu ERA5 theo tham so tu CauHinh."""
+
+    _KHOA_CHINH = ["valid_time", "latitude", "longitude"]
+    _NGUONG_AM_NHO = -1e-3
+
+    def __init__(self, cau_hinh: CauHinh) -> None:
+        """
+        Khoi tao bo lam sach voi doi tuong cau hinh.
+
+        Tham so:
+            cau_hinh: Doi tuong CauHinh da duoc nap va kiem tra hop le.
+        """
+        self._cau_hinh = cau_hinh
+        self._quy_tac = cau_hinh.lam_sach.era5
+        self._ghi_log_buoc = True
+
+    def _ghi_buoc(self, buoc: str, truoc: int, sau: int) -> None:
+        """Ghi nhat ky so dong vao, ra, bi loai cua mot buoc (co the tat tam thoi)."""
+        if not self._ghi_log_buoc:
+            return
+        logger.info(
+            "lam_sach | %s: vao=%d ra=%d loai=%d",
+            buoc, truoc, sau, truoc - sau,
+        )
+
+    def kiem_tra_dau_vao(self, df: pd.DataFrame) -> None:
+        """
+        Kiem tra tinh hop le cua bang du lieu truoc khi lam sach.
+
+        Tham so:
+            df: Bang du lieu can kiem tra.
+
+        Ngoai le:
+            LoiDuLieu: Khi df rong hoac co cot bat buoc toan gia tri thieu.
+            LoiThieuCot: Khi df thieu mot hoac nhieu cot bat buoc.
+        """
+        if df.empty:
+            raise LoiDuLieu("Bang du lieu dau vao rong.")
+
+        cot_bat_buoc = list(
+            dict.fromkeys(
+                [*self._cau_hinh.nap.era5.cot_su_dung, *self._KHOA_CHINH, "tp"]
+            )
+        )
+        cot_thieu = [c for c in cot_bat_buoc if c not in df.columns]
+
+        if cot_thieu:
+            raise LoiThieuCot(f"Thieu cac cot bat buoc: {cot_thieu}")
+
+        for cot in cot_bat_buoc:
+            if df[cot].isna().all():
+                raise LoiDuLieu(f"Cot '{cot}' toan gia tri thieu.")
+
+    def _hop_nhat_expver(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Buoc 1: Uu tien expver='0001' co du lieu tp va xoa cot phu (number, expver)."""
+        truoc = len(df)
+        ket_qua = df
+
+        if "expver" in ket_qua.columns and "tp" in ket_qua.columns:
+            ket_qua = (
+                ket_qua.assign(_tp_na=ket_qua["tp"].isna())
+                .sort_values(["_tp_na", "expver"])
+                .drop_duplicates(subset=self._KHOA_CHINH, keep="first")
+                .drop(columns=["_tp_na"])
+            )
+
+        ket_qua = ket_qua.drop(columns=["number", "expver"], errors="ignore")
+        self._ghi_buoc(buoc="buoc_1_hop_nhat_expver", truoc=truoc, sau=len(ket_qua))
+        return ket_qua
+
+    def _chuan_hoa_kieu_va_thoi_gian(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Buoc 2: Chuan hoa kieu du lieu va chuyen valid_time sang mui gio dia phuong."""
+        truoc = len(df)
+        mui_gio = self._quy_tac.mui_gio_bu
+
+        df["valid_time"] = (
+            pd.to_datetime(df["valid_time"], errors="coerce")
+            + pd.Timedelta(hours=mui_gio)
+        )
+        df["latitude"] = pd.to_numeric(df["latitude"], errors="coerce").astype("Float32")
+        df["longitude"] = pd.to_numeric(df["longitude"], errors="coerce").astype("Float32")
+
+        self._ghi_buoc(buoc="buoc_2_chuan_hoa_kieu", truoc=truoc, sau=len(df))
+        return df
+
+    def _quy_doi_don_vi_va_khu_nhieu(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Buoc 3: Doi don vi tp sang mm va khu nhieu so hoc am gan 0."""
+        truoc = len(df)
+        he_so_doi = self._quy_tac.he_so_doi_don_vi
+
+        df["tp"] = pd.to_numeric(df["tp"], errors="coerce").astype("Float64") * he_so_doi
+        df.loc[(df["tp"] < 0) & (df["tp"] > self._NGUONG_AM_NHO), "tp"] = 0.0
+
+        self._ghi_buoc(buoc="buoc_3_quy_doi_tp", truoc=truoc, sau=len(df))
+        return df
+
+    def _loai_ban_ghi_trung_va_loi_khoa(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Buoc 4: Xoa dong loi ep kieu khoa chinh (4a) va loai ban ghi trung lap (4b)."""
+        truoc_loi_khoa = len(df)
+        ket_qua = df.dropna(subset=self._KHOA_CHINH)
+        self._ghi_buoc(
+            buoc="buoc_4a_loai_loi_khoa_chinh",
+            truoc=truoc_loi_khoa,
+            sau=len(ket_qua),
+        )
+
+        truoc_trung = len(ket_qua)
+        ket_qua = ket_qua.drop_duplicates(subset=self._KHOA_CHINH, keep="first")
+        self._ghi_buoc(
+            buoc="buoc_4b_loai_trung_lap",
+            truoc=truoc_trung,
+            sau=len(ket_qua),
+        )
+        return ket_qua
+
+    def _xu_ly_thieu_va_loc_nguong(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Buoc 5: Loai dong thieu tp (5a) va loc theo nguong hop le trong cau hinh (5b, 5c)."""
+        truoc_thieu = len(df)
+        ket_qua = df.dropna(subset=["tp"])
+        self._ghi_buoc(
+            buoc="buoc_5a_loai_thieu_tp",
+            truoc=truoc_thieu,
+            sau=len(ket_qua),
+        )
+
+        tp_min = self._quy_tac.gia_tri_toi_thieu
+        tp_max = self._quy_tac.gia_tri_toi_da
+
+        truoc_min = len(ket_qua)
+        ket_qua = ket_qua[ket_qua["tp"] >= tp_min]
+        self._ghi_buoc(
+            buoc="buoc_5b_loc_tp_min",
+            truoc=truoc_min,
+            sau=len(ket_qua),
+        )
+
+        truoc_max = len(ket_qua)
+        ket_qua = ket_qua[ket_qua["tp"] <= tp_max]
+        self._ghi_buoc(
+            buoc="buoc_5c_loc_tp_max",
+            truoc=truoc_max,
+            sau=len(ket_qua),
+        )
+
+        return ket_qua
+
+    def thuc_hien(self, df: pd.DataFrame) -> pd.DataFrame:
+        """
+        Thuc hien quy trinh lam sach tren ban sao cua df va xuat thong ke ra log.
+
+        Tham so:
+            df: Bang du lieu goc (khong bi thay doi).
+
+        Tra ve:
+            Bang du lieu moi da duoc lam sach.
+        """
+        self.kiem_tra_dau_vao(df)
+
+        ban_sao = df.copy()
+
+        ban_sao = self._hop_nhat_expver(ban_sao)
+        ban_sao = self._chuan_hoa_kieu_va_thoi_gian(ban_sao)
+        ban_sao = self._quy_doi_don_vi_va_khu_nhieu(ban_sao)
+        ban_sao = self._loai_ban_ghi_trung_va_loi_khoa(ban_sao)
+        ban_sao = self._xu_ly_thieu_va_loc_nguong(ban_sao)
+
+        return ban_sao.reset_index(drop=True)
+
+    def tinh_thong_ke(
+        self,
+        truoc: pd.DataFrame,
+        sau: pd.DataFrame,
+    ) -> dict[str, int]:
+        """
+        Chay lai tung buoc lam sach theo dung thu tu cua thuc_hien tren ban sao
+        cua 'truoc', do so dong bi loai o moi buoc de tinh 4 chi so thong ke va ghi log.
+        Nhat ky tung buoc bi tat trong luc chay de khong lap voi log cua thuc_hien.
+
+        Tham so:
+            truoc: Bang du lieu truoc khi lam sach.
+            sau: Bang du lieu sau khi lam sach (hien chua duoc su dung, giu lai
+                de tuong thich chu ky ham).
+
+        Tra ve:
+            Tu dien gom 4 khoa:
+            - gia_tri_thieu: dong co tp thieu san (NaN/None truoc khi ep kieu), bi loai o buoc 5a.
+            - ban_ghi_trung: dong trung khoa chinh bi loai o buoc 4b.
+            - kieu_sai: dong loi ep kieu o khoa chinh (buoc 4a) va o tp (buoc 5a).
+            - danh_muc_chuan_hoa: luon bang 0 (ERA5 toan du lieu so).
+        """
+        self.kiem_tra_dau_vao(truoc)
+
+        self._ghi_log_buoc = False
+        try:
+            # Buoc 1: Hop nhat expver
+            df_buoc = self._hop_nhat_expver(truoc.copy())
+
+            # Danh dau tp thieu san truoc khi ep kieu de phan biet voi loi ep kieu
+            df_buoc = df_buoc.assign(_tp_thieu_goc=df_buoc["tp"].isna())
+
+            # Buoc 2 & 3: Chuan hoa kieu, doi don vi
+            df_buoc = self._chuan_hoa_kieu_va_thoi_gian(df_buoc)
+            df_buoc = self._quy_doi_don_vi_va_khu_nhieu(df_buoc)
+        finally:
+            self._ghi_log_buoc = True
+
+        # Buoc 4a: Loai dong loi khoa chinh (do ep kieu)
+        # Viet thang thao tac vi _loai_ban_ghi_trung_va_loi_khoa khong tra so lieu rieng 4a/4b
+        so_dong_truoc_khoa = len(df_buoc)
+        df_buoc = df_buoc.dropna(subset=self._KHOA_CHINH)
+        kieu_sai_khoa = so_dong_truoc_khoa - len(df_buoc)
+
+        # Buoc 4b: Loai ban ghi trung
+        so_dong_truoc_trung = len(df_buoc)
+        df_buoc = df_buoc.drop_duplicates(subset=self._KHOA_CHINH, keep="first")
+        ban_ghi_trung = so_dong_truoc_trung - len(df_buoc)
+
+        # Buoc 5a: Tach tp thieu thanh thieu san va loi ep kieu
+        tp_na = df_buoc["tp"].isna()
+        thieu_goc = df_buoc["_tp_thieu_goc"].astype(bool)
+        gia_tri_thieu = int((tp_na & thieu_goc).sum())
+        kieu_sai_tp = int((tp_na & ~thieu_goc).sum())
+
+        kieu_sai = kieu_sai_khoa + kieu_sai_tp
+
+        # ERA5 toan du lieu so, khong co cot danh muc can chuan hoa
+        danh_muc_chuan_hoa = 0
+
+        ket_qua = {
+            "gia_tri_thieu": gia_tri_thieu,
+            "ban_ghi_trung": ban_ghi_trung,
+            "kieu_sai": kieu_sai,
+            "danh_muc_chuan_hoa": danh_muc_chuan_hoa,
+        }
+
+        logger.info(
+            "lam_sach | thong_ke: gia_tri_thieu=%d ban_ghi_trung=%d kieu_sai=%d danh_muc_chuan_hoa=%d",
+            ket_qua["gia_tri_thieu"],
+            ket_qua["ban_ghi_trung"],
+            ket_qua["kieu_sai"],
+            ket_qua["danh_muc_chuan_hoa"],
+        )
+
+        return ket_qua
+
+
+def lam_sach(df: pd.DataFrame, cau_hinh: CauHinh | None = None) -> pd.DataFrame:
+    """Lam sach bang du lieu ERA5 theo cau hinh mac dinh hoac cau hinh truyen vao."""
+    ch = cau_hinh or CauHinh.tu_yaml()
+    bo_lam_sach = BoLamSachERA5(ch)
+    return bo_lam_sach.thuc_hien(df)
+
+
+def thong_ke_lam_sach(
+    truoc: pd.DataFrame,
+    sau: pd.DataFrame,
+    cau_hinh: CauHinh | None = None,
+) -> dict[str, int]:
+    """Thong ke ket qua lam sach giua bang truoc va bang sau."""
+    ch = cau_hinh or CauHinh.tu_yaml()
+    bo_lam_sach = BoLamSachERA5(ch)
+    return bo_lam_sach.tinh_thong_ke(truoc, sau)
