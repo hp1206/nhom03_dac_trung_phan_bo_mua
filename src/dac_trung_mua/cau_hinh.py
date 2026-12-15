@@ -8,10 +8,10 @@ import yaml
 from .lop_co_so import LoiCauHinh
 
 
-def _lay(raw: object, khoa: str, ngu_canh: str) -> object:
-    """Lay gia tri theo khoa trong dict va nem LoiCauHinh neu thieu."""
+def _lay(raw: object, khoa: str, muc: str) -> object:
+    """Lay gia tri theo khoa trong dict va bao LoiCauHinh neu thieu."""
     if not isinstance(raw, dict) or khoa not in raw:
-        raise LoiCauHinh(f"Thieu khoa '{khoa}' trong muc '{ngu_canh}'.")
+        raise LoiCauHinh(f"Thieu khoa '{khoa}' trong muc '{muc}'.")
     return raw[khoa]
 
 
@@ -23,21 +23,21 @@ def _kt_chuoi(gia_tri: object, ten: str) -> str:
 
 
 def _kt_so_nguyen(gia_tri: object, ten: str) -> int:
-    """Kiem tra gia tri la so nguyen thuc su (loai tru kieu bool)."""
+    """Kiem tra gia tri la so nguyen thuc su (bool khong duoc xem la so nguyen)."""
     if isinstance(gia_tri, bool) or not isinstance(gia_tri, int):
-        raise LoiCauHinh(f"'{ten}' phai la so nguyen, nhan: {gia_tri!r}.")
+        raise LoiCauHinh(f"'{ten}' phai la so nguyen, gia tri hien tai: {gia_tri!r}.")
     return gia_tri
 
 
 def _kt_so_thuc(gia_tri: object, ten: str) -> float:
     """Kiem tra gia tri la so thuc hoac so nguyen (loai tru kieu bool)."""
     if isinstance(gia_tri, bool) or not isinstance(gia_tri, (int, float)):
-        raise LoiCauHinh(f"'{ten}' phai la so, nhan: {gia_tri!r}.")
+        raise LoiCauHinh(f"'{ten}' phai la so, gia tri hien tai: {gia_tri!r}.")
     return float(gia_tri)
 
 
 def _kt_duong_dan(gia_tri: object, ten: str) -> Path:
-    """Chuyen chuoi sang Path va bat buoc la duong dan tuong doi."""
+    """Chuyen chuoi sang Path va bao LoiCauHinh neu khong phai duong dan tuong doi."""
     p = Path(_kt_chuoi(gia_tri, ten))
     if p.is_absolute():
         raise LoiCauHinh(f"'{ten}' khong duoc la duong dan tuyet doi: {p}")
@@ -54,18 +54,18 @@ def _kt_tuple_chuoi(gia_tri: object, ten: str) -> tuple[str, ...]:
 def _kt_tap_con_cot(
     cot_su_dung: tuple[str, ...],
     danh_sach_cot: tuple[str, ...],
-    ngu_canh: str,
+    muc: str,
 ) -> None:
-    """Kiem tra moi cot trong cot_su_dung deu nam trong danh_sach_cot."""
+    """Kiem tra moi cot trong cot_su_dung deu phai nam trong danh_sach_cot."""
     cot_la = [c for c in cot_su_dung if c not in danh_sach_cot]
     if cot_la:
         raise LoiCauHinh(
-            f"Cot su dung khong co trong danh_sach_cot ({ngu_canh}): "
+            f"Cot su dung khong co trong danh_sach_cot cua '{muc}': "
             f"{', '.join(cot_la)}"
         )
 
 
-# --- 1. Thong tin du an ---
+# Du an
 
 
 @dataclass(frozen=True)
@@ -86,7 +86,7 @@ class DuAn:
         """Tao doi tuong DuAn tu dict doc trong YAML.
 
         Tham so:
-            raw: tu dien du lieu cua muc `du_an`.
+            raw: tu dien du lieu cua muc du_an.
 
         Tra ve:
             Doi tuong DuAn da qua kiem tra.
@@ -95,16 +95,16 @@ class DuAn:
             LoiCauHinh: khi thieu khoa hoac gia tri khong hop le.
         """
         return cls(
-            nhom=_kt_chuoi(_lay(raw, "nhom", "du_an"), "du_an.nhom"),
+            nhom=_kt_chuoi(_lay(raw, "nhom", "du_an"), "nhom"),
             thanh_vien=_kt_tuple_chuoi(
-                _lay(raw, "thanh_vien", "du_an"), "du_an.thanh_vien"
+                _lay(raw, "thanh_vien", "du_an"), "thanh_vien"
             ),
-            cau_hoi=_kt_chuoi(_lay(raw, "cau_hoi", "du_an"), "du_an.cau_hoi"),
-            seed=_kt_so_nguyen(_lay(raw, "seed", "du_an"), "du_an.seed"),
+            cau_hoi=_kt_chuoi(_lay(raw, "cau_hoi", "du_an"), "cau_hoi"),
+            seed=_kt_so_nguyen(_lay(raw, "seed", "du_an"), "seed"),
         )
 
 
-# --- 2. Duong dan tuong doi ---
+# Duong dan
 
 
 @dataclass(frozen=True)
@@ -114,6 +114,7 @@ class DuongDan:
     era5_tho: tuple[Path, ...]
     geonames_tho: Path
     bang_tra_cuu_mien: Path
+    ranh_gioi_tinh: Path
     thu_muc_ket_qua: Path
     thu_muc_hinh: Path
     thu_muc_bang: Path
@@ -125,7 +126,7 @@ class DuongDan:
         """Tao doi tuong DuongDan va kiem tra moi duong dan deu tuong doi.
 
         Tham so:
-            raw: tu dien du lieu cua muc `duong_dan`.
+            raw: tu dien du lieu cua muc duong_dan.
 
         Tra ve:
             Doi tuong DuongDan da chuan hoa sang Path.
@@ -144,6 +145,9 @@ class DuongDan:
             bang_tra_cuu_mien=_kt_duong_dan(
                 _lay(raw, "bang_tra_cuu_mien", "duong_dan"), "bang_tra_cuu_mien"
             ),
+            ranh_gioi_tinh=_kt_duong_dan(
+                            _lay(raw, "ranh_gioi_tinh", "duong_dan"), "ranh_gioi_tinh"
+                        ),
             thu_muc_ket_qua=_kt_duong_dan(
                 _lay(raw, "thu_muc_ket_qua", "duong_dan"), "thu_muc_ket_qua"
             ),
@@ -162,11 +166,11 @@ class DuongDan:
         )
 
 
-# --- 3. Cau hinh nap du lieu ---
+# Napsai kinh do 
 
 
 @dataclass(frozen=True)
-class KhungToaDo:
+class KhungToaDoERA5:
     """Khung toa do [bac, tay, nam, dong] dung khi goi API ERA5."""
 
     bac: float
@@ -176,19 +180,19 @@ class KhungToaDo:
 
     def __post_init__(self) -> None:
         if not (-90 <= self.nam < self.bac <= 90):
-            raise LoiCauHinh("Vi do khung_toa_do sai (-90 <= nam < bac <= 90).")
+            raise LoiCauHinh("Sai vi do trong khung_toa_do (-90 <= nam < bac <= 90).")
         if not (-180 <= self.tay < self.dong <= 180):
-            raise LoiCauHinh("Kinh do khung_toa_do sai (-180 <= tay < dong <= 180).")
+            raise LoiCauHinh("Sai kinh do trong khung_toa_do (-180 <= tay < dong <= 180).")
 
     @classmethod
-    def tu_dict(cls, raw: object) -> "KhungToaDo":
-        """Tao KhungToaDo tu dict.
+    def tu_dict(cls, raw: object) -> "KhungToaDoERA5":
+        """Tao KhungToaDoERA5 tu dict.
 
         Tham so:
             raw: tu dien chua bon khoa bac, tay, nam, dong.
 
         Tra ve:
-            Doi tuong KhungToaDo hop le.
+            Doi tuong KhungToaDoERA5 hop le.
 
         Ngoai le:
             LoiCauHinh: khi toa do thieu hoac nam ngoai mien hop le.
@@ -202,7 +206,7 @@ class KhungToaDo:
 
 
 @dataclass(frozen=True)
-class GiaiDoanTaiERA5:
+class CacGiaiDoanERA5:
     """Mot yeu cau tai theo nam/thang va tep dich tuong ung."""
 
     nam: int
@@ -216,14 +220,14 @@ class GiaiDoanTaiERA5:
             raise LoiCauHinh(f"Danh sach thang khong hop le: {self.thang}")
 
     @classmethod
-    def tu_dict(cls, raw: object) -> "GiaiDoanTaiERA5":
-        """Tao GiaiDoanTaiERA5 tu dict.
+    def tu_dict(cls, raw: object) -> "CacGiaiDoanERA5":
+        """Tao CacGiaiDoanERA5 tu dict.
 
         Tham so:
             raw: tu dien chua nam, thang, tep_dich.
 
         Tra ve:
-            Doi tuong GiaiDoanTaiERA5 hop le.
+            Doi tuong CacGiaiDoanERA5 hop le.
 
         Ngoai le:
             LoiCauHinh: khi tham so nam, thang hoac tep_dich sai.
@@ -247,15 +251,15 @@ class TaiApiERA5:
     dataset: str
     bien_phan_tich: str
     dinh_dang: str
-    khung_toa_do: KhungToaDo
-    cac_giai_doan: tuple[GiaiDoanTaiERA5, ...]
+    khung_toa_do: KhungToaDoERA5
+    cac_giai_doan: tuple[CacGiaiDoanERA5, ...]
 
     @classmethod
     def tu_dict(cls, raw: object) -> "TaiApiERA5":
         """Tao TaiApiERA5 tu dict.
 
         Tham so:
-            raw: tu dien cau hinh `tai_api`.
+            raw: tu dien cau hinh tai_api.
 
         Tra ve:
             Doi tuong TaiApiERA5 hop le.
@@ -263,8 +267,8 @@ class TaiApiERA5:
         Ngoai le:
             LoiCauHinh: khi thieu khoa hoac danh sach giai doan rong.
         """
-        ds_gd = _lay(raw, "cac_giai_doan", "tai_api")
-        if not isinstance(ds_gd, list) or not ds_gd:
+        ds_giai_doan = _lay(raw, "cac_giai_doan", "tai_api")
+        if not isinstance(ds_giai_doan, list) or not ds_giai_doan:
             raise LoiCauHinh("'tai_api.cac_giai_doan' phai la danh sach.")
         return cls(
             dataset=_kt_chuoi(_lay(raw, "dataset", "tai_api"), "dataset"),
@@ -272,10 +276,10 @@ class TaiApiERA5:
                 _lay(raw, "bien_phan_tich", "tai_api"), "bien_phan_tich"
             ),
             dinh_dang=_kt_chuoi(_lay(raw, "dinh_dang", "tai_api"), "dinh_dang"),
-            khung_toa_do=KhungToaDo.tu_dict(
+            khung_toa_do=KhungToaDoERA5.tu_dict(
                 _lay(raw, "khung_toa_do", "tai_api")
             ),
-            cac_giai_doan=tuple(GiaiDoanTaiERA5.tu_dict(g) for g in ds_gd),
+            cac_giai_doan=tuple(CacGiaiDoanERA5.tu_dict(g) for g in ds_giai_doan),
         )
 
 
@@ -300,7 +304,7 @@ class NapERA5:
         """Tao NapERA5 tu dict.
 
         Tham so:
-            raw: tu dien cau hinh `nap.era5`.
+            raw: tu dien cau hinh nap.era5.
 
         Tra ve:
             Doi tuong NapERA5 hop le.
@@ -328,7 +332,7 @@ class NapGeoNames:
     """Cau hinh nap cho nguon GeoNames (VN.txt khong tieu de)."""
 
     danh_sach_cot: tuple[str, ...]
-    cot_su_dung: tuple[str, ...] = ()
+    cot_su_dung: tuple[str, ...]
 
     def __post_init__(self) -> None:
         if self.cot_su_dung:
@@ -341,7 +345,7 @@ class NapGeoNames:
         """Tao NapGeoNames tu dict.
 
         Tham so:
-            raw: tu dien cau hinh `nap.geonames`.
+            raw: tu dien cau hinh nap.geonames.
 
         Tra ve:
             Doi tuong NapGeoNames hop le.
@@ -349,17 +353,14 @@ class NapGeoNames:
         Ngoai le:
             LoiCauHinh: khi danh_sach_cot thieu hoac cot_su_dung sai.
         """
-        ds_cot = _kt_tuple_chuoi(
-            _lay(raw, "danh_sach_cot", "nap.geonames"),
-            "nap.geonames.danh_sach_cot",
+        return cls(
+            danh_sach_cot=_kt_tuple_chuoi(
+                _lay(raw, "danh_sach_cot", "nap.geonames"), "nap.geonames.danh_sach_cot"
+            ),
+            cot_su_dung=_kt_tuple_chuoi(
+                _lay(raw, "cot_su_dung", "nap.geonames"), "nap.geonames.cot_su_dung"
+            ),
         )
-        raw_su_dung = raw.get("cot_su_dung") if isinstance(raw, dict) else None
-        cot_sd = (
-            _kt_tuple_chuoi(raw_su_dung, "nap.geonames.cot_su_dung")
-            if raw_su_dung is not None
-            else ()
-        )
-        return cls(danh_sach_cot=ds_cot, cot_su_dung=cot_sd)
 
 
 @dataclass(frozen=True)
@@ -377,13 +378,13 @@ class NapTinhMien:
         """Tao NapTinhMien tu dict.
 
         Tham so:
-            raw: tu dien cau hinh `nap.tinh_mien`.
+            raw: tu dien cau hinh nap.tinh_mien.
 
         Tra ve:
             Doi tuong NapTinhMien hop le.
 
         Ngoai le:
-            LoiCauHinh: khi thieu danh_sach_cot hoac cot_su_dung.
+            LoiCauHinh: khi thieu danh_sach_cot hoac cot_su_dung sai.
         """
         return cls(
             danh_sach_cot=_kt_tuple_chuoi(
@@ -410,7 +411,7 @@ class CauHinhNap:
         """Tao CauHinhNap tu dict.
 
         Tham so:
-            raw: tu dien cau hinh muc `nap`.
+            raw: tu dien cau hinh muc nap.
 
         Tra ve:
             Doi tuong CauHinhNap gom ba nguon du lieu.
@@ -425,12 +426,12 @@ class CauHinhNap:
         )
 
 
-# --- 4. Cau hinh lam sach ---
+# Lam sach
 
 
 @dataclass(frozen=True)
 class LamSachERA5:
-    """Quy tac lam sach va quy doi vat ly cho ERA5."""
+    """Quy tac lam sach va quy doi cho ERA5."""
 
     he_so_doi_don_vi: float
     gia_tri_toi_thieu: float
@@ -445,20 +446,20 @@ class LamSachERA5:
                 "'gia_tri_toi_da' phai lon hon 'gia_tri_toi_thieu'."
             )
         if not -12 <= self.mui_gio_bu <= 14:
-            raise LoiCauHinh("'lam_sach.era5.mui_gio_bu' phai trong [-12, 14].")
+            raise LoiCauHinh("'lam_sach.era5.mui_gio_bu' phai nam trong khoang [-12, 14].")
 
     @classmethod
     def tu_dict(cls, raw: object) -> "LamSachERA5":
         """Tao LamSachERA5 tu dict.
 
         Tham so:
-            raw: tu dien cau hinh `lam_sach.era5`.
+            raw: tu dien cau hinh lam_sach.era5.
 
         Tra ve:
             Doi tuong LamSachERA5 hop le.
 
         Ngoai le:
-            LoiCauHinh: khi cac nguong vat ly hoac mui gio khong hop le.
+            LoiCauHinh: khi cac nguong hoac mui gio khong hop le.
         """
         return cls(
             he_so_doi_don_vi=_kt_so_thuc(
@@ -484,10 +485,10 @@ class LamSachGeoNames:
     ma_quoc_gia: str
     ma_tinh_chuan: str
     ma_phan_loai_can_dung: tuple[str, ...]
-    ma_lich_su: tuple[str, ...]
+    ma_lich_su: str
     buoc_luoi: float
 
-    def __post_init__(self,) -> None:
+    def __post_init__(self) -> None:
         if self.buoc_luoi <= 0:
             raise LoiCauHinh("'lam_sach.geonames.buoc_luoi' phai > 0.")
         
@@ -496,13 +497,13 @@ class LamSachGeoNames:
         """Tao LamSachGeoNames tu dict.
 
         Tham so:
-            raw: tu dien cau hinh `lam_sach.geonames`.
+            raw: tu dien cau hinh lam_sach.geonames.
 
         Tra ve:
             Doi tuong LamSachGeoNames hop le.
 
         Ngoai le:
-            LoiCauHinh: khi thieu ma quoc gia, ma tinh hoac phan loai.
+            LoiCauHinh: khi thieu cac ma hoac nguong khong hop le.
         """
         return cls(
             ma_quoc_gia=_kt_chuoi(
@@ -538,7 +539,7 @@ class CauHinhLamSach:
         """Tao CauHinhLamSach tu dict.
 
         Tham so:
-            raw: tu dien cau hinh muc `lam_sach`.
+            raw: tu dien cau hinh muc lam_sach.
 
         Tra ve:
             Doi tuong CauHinhLamSach hop le.
@@ -552,7 +553,7 @@ class CauHinhLamSach:
         )
 
 
-# --- 5. Lop CauHinh tong hop ---
+# Cau hinh tong hop
 
 
 @dataclass(frozen=True)
