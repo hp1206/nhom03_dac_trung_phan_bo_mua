@@ -39,6 +39,7 @@ nap:
       - latitude
       - longitude
       - tp
+      - expver
     tai_api:
       dataset: "reanalysis-era5-single-levels"
       bien_phan_tich: "total_precipitation"
