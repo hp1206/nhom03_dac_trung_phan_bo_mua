@@ -97,7 +97,7 @@ class BoNapDuLieu(ABC):
         df: pd.DataFrame,
         cot_bat_buoc: Iterable[str],
     ) -> None:
-        """Kiem tra bang du lieu co du cac cot bat buoc hay khong.
+        """Kiem tra bang du lieu co du cac cot can dung hay khong.
 
         Tham so:
             df: bang du lieu can kiem tra.
@@ -107,15 +107,12 @@ class BoNapDuLieu(ABC):
             Khong tra ve gia tri.
 
         Ngoai le:
-            LoiDuLieu: khi bang du lieu rong.
-            ThieuCot: khi thieu mot hoac nhieu cot bat buoc.
+            LoiThieuCot: khi thieu mot hoac nhieu cot can dung.
         """
-        if df.empty:
-            raise LoiDuLieu("Bang du lieu rong.")
         thieu = [cot for cot in cot_bat_buoc if cot not in df.columns]
         if thieu:
             raise LoiThieuCot(
-                f"Thieu cac cot bat buoc: {', '.join(thieu)}"
+                f"Thieu cac cot can dung: {', '.join(thieu)}"
             )
             
     @abstractmethod
@@ -131,3 +128,20 @@ class BoNapDuLieu(ABC):
         Ngoai le:
             LoiDuLieu: khi tep khong doc duoc hoac rong.
         """
+        
+    def nap_nhieu(self, ds_duong_dan: Iterable[str | Path]) -> pd.DataFrame:
+        """Nap nhieu tep cung dinh dang va noi thanh mot DataFrame.
+
+        Tham so:
+            ds_duong_dan: tap hop cac duong dan toi tep du lieu.
+
+        Tra ve:
+            Bang DataFrame da noi tat ca cac tep theo thu tu truyen vao.
+
+        Ngoai le:
+            LoiDuLieu: khi danh sach duong dan rong hoac co tep khong doc duoc.
+        """
+        cac_bang = [self.nap(duong_dan) for duong_dan in ds_duong_dan]
+        if not cac_bang:
+            raise LoiDuLieu("Danh sach duong dan can nap khong duoc rong.")
+        return pd.concat(cac_bang, ignore_index=True)
