@@ -11,18 +11,18 @@ from .lop_co_so import LoiDuLieu, LoiThieuCot
 logger = logging.getLogger(__name__)
 
 
-
 class BoLamSachGeoNames:
     """Lop thuc hien lam sach du lieu theo tham so tu cau_hinh.yaml."""
 
     def __init__(self, cau_hinh: CauHinh) -> None:
-        """
-        Khoi tao bo lam sach voi tu dien cau hinh.
+        """Khoi tao bo lam sach voi tu dien cau hinh.
 
         Tham so:
             cau_hinh: doi tuong CauHinh da duoc kiem tra.
         """
+        self._cau_hinh = cau_hinh
         self._quy_tac = cau_hinh.lam_sach.geonames
+        self._ghi_log_buoc = True
 
 
     @property
@@ -31,13 +31,48 @@ class BoLamSachGeoNames:
         return self._quy_tac.buoc_luoi
 
 
+    @property
+    def cot_can_dung(self) -> tuple[str, ...]:
+        nap = self._cau_hinh.nap.geonames
+        return nap.cot_su_dung or nap.danh_sach_cot
+
+
     def _ghi_buoc(self, buoc: str, truoc: int, sau: int, ly_do: str) -> None:
         """Ghi nhat ky so dong vao, ra, bi loai cua mot buoc."""
         logger.info(
-            "lam_sach | %s: vao=%d ra=%d loai=%d | ly do: %s",
-            buoc, truoc, sau, truoc - sau, ly_do,
+            "lam_sach | %s: vao=%d ra=%d loai=%d",
+            buoc, truoc, sau, truoc - sau
         )
 
+
+    def loc_cot(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Chi giu cac cot can dung theo cau hinh.
+
+        Tham so:
+            df: bang GeoNames.
+
+        Tra ve:
+            Bang moi chi gom cot trong cot_su_dung theo thu tu cau hinh.
+        """
+        ket_qua = df[df.columns.isin(self.cot_can_dung)].copy()
+        self._ghi_buoc("buoc_loc_cot", len(df), len(ket_qua))
+        return ket_qua
+
+
+    def chuan_hoa_kieu(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Chuan hoa kieu du lieu toa do sang dang so thuc.
+        
+        Tham so:
+            df: bang GeoNames.
+        
+        Tra ve:
+            bang GeoNames voi toa do kieu du lieu so thuc.
+        """
+        ket_qua = df.copy()
+        ket_qua["latitude"] = pd.to_numeric(df["latitude"], errors="coerce").astype("Float64")
+        ket_qua["longitude"] = pd.to_numeric(df["longitude"], errors="coerce").astype("Float64")
+        self._ghi_buoc("buoc_chuan_hoa_kieu", len(df), len(ket_qua))
+        return df
 
 
     def loc_dia_danh(self, df: pd.DataFrame) -> pd.DataFrame:
@@ -51,8 +86,10 @@ class BoLamSachGeoNames:
         """
         dieu_kien = (df["country_code"].eq(self._quy_tac.ma_quoc_gia) 
                     & df["feature_class"].isin(self._quy_tac.ma_phan_loai_can_dung))
+        ket_qua = df.loc[dieu_kien].copy()
+        self._ghi_buoc("buoc_loc_dia_danh", len(df), len(ket_qua))
 
-        return df.loc[dieu_kien].copy()
+        return ket_qua
 
 
     def xoa_dia_danh_lich_su(self, df: pd.DataFrame,) -> pd.DataFrame:
@@ -64,7 +101,9 @@ class BoLamSachGeoNames:
         Tra ve:
             Bang da loai bo dia danh co ma_lich_su.
         """
-        return df.loc[~df["feature_code"].isin(self._quy_tac.ma_lich_su)].copy()
+        ket_qua = df.loc[~df["feature_code"].isin(self._quy_tac.ma_lich_su)].copy()
+        self._ghi_buoc("buoc_xoa_lich_su", len(df), len(ket_qua))
+        return ket_qua
 
 
     def chuan_hoa_toa_do(self, df: pd.DataFrame) -> pd.DataFrame:
@@ -76,14 +115,14 @@ class BoLamSachGeoNames:
         Tra ve:
             Bang moi co them latitude_grid va longitude_grid.
         """
-        df = df.copy()
+        ket_qua = df.copy()
         buoc = self.buoc_luoi
 
         for goc, moi in (("latitude", "latitude_grid"), ("longitude", "longitude_grid")):
-            x = pd.to_numeric(df[goc], errors = "coerce")
-            df[moi] = (np.floor(x / buoc + 0.5) * buoc).round(2)
+            ket_qua[moi] = (np.floor(goc / buoc + 0.5) * buoc).round(2)
 
-        return df
+        self._ghi_buoc("buoc_chuan_hoa_toa_do", len(df), len(ket_qua))
+        return ket_qua
 
 
     def thuc_hien(self, df: pd.DataFrame) -> pd.DataFrame:
@@ -96,25 +135,18 @@ class BoLamSachGeoNames:
             Bang GeoNames da loc va chuan hoa toa do.
         """
         df = df.copy()
-
+        df = self.loc_cot(df)
+        df = self.chuan_hoa_kieu(df)
         df = self.loc_dia_danh(df)
         df = self.xoa_dia_danh_lich_su(df)
+        df = self.chuan_hoa_kieu(df)
         df = self.chuan_hoa_toa_do(df)
 
         return df.reset_index(drop=True)
-    
-    
-def lam_sach(df: pd.DataFrame) -> pd.DataFrame:
-    """
-    Lam sach bang du lieu theo cau hinh mac dinh.
 
-    Tham so:
-        df: Bang du lieu tho can lam sach.
+    def tinh_thong_ke(self, truoc: pd.DataFrame, sau: pd.DataFrame) -> dict[str, int]:
+        pass
 
-    Tra ve:
-        Bang du lieu da duoc lam sach.   
-    """
-    return BoLamSachGeoNames(CauHinh.tu_yaml()).thuc_hien(df)
 
 class BoLamSachERA5:
     """Lop thuc hien lam sach du lieu ERA5 theo tham so tu CauHinh."""
@@ -196,8 +228,8 @@ class BoLamSachERA5:
             pd.to_datetime(df["valid_time"], errors="coerce")
             + pd.Timedelta(hours=mui_gio)
         )
-        df["latitude"] = pd.to_numeric(df["latitude"], errors="coerce").astype("Float32")
-        df["longitude"] = pd.to_numeric(df["longitude"], errors="coerce").astype("Float32")
+        df["latitude"] = pd.to_numeric(df["latitude"], errors="coerce").astype("Float64")
+        df["longitude"] = pd.to_numeric(df["longitude"], errors="coerce").astype("Float64")
 
         self._ghi_buoc(buoc="buoc_2_chuan_hoa_kieu", truoc=truoc, sau=len(df))
         return df
@@ -285,11 +317,7 @@ class BoLamSachERA5:
 
         return ban_sao.reset_index(drop=True)
 
-    def tinh_thong_ke(
-        self,
-        truoc: pd.DataFrame,
-        sau: pd.DataFrame,
-    ) -> dict[str, int]:
+    def tinh_thong_ke(self, truoc: pd.DataFrame, sau: pd.DataFrame) -> dict[str, int]:
         """
         Chay lai tung buoc lam sach theo dung thu tu cua thuc_hien tren ban sao
         cua 'truoc', do so dong bi loai o moi buoc de tinh 4 chi so thong ke va ghi log.
@@ -362,20 +390,35 @@ class BoLamSachERA5:
 
         return ket_qua
 
+def _chon_bo_lam_sach(df: pd.DataFrame, cau_hinh: CauHinh) -> BoLamSachERA5 | BoLamSachGeoNames:
+    """Chon bo lam sach theo nguon: bang co cot valid_time la ERA5, con lai la GeoNames."""
 
-def lam_sach(df: pd.DataFrame, cau_hinh: CauHinh | None = None) -> pd.DataFrame:
-    """Lam sach bang du lieu ERA5 theo cau hinh mac dinh hoac cau hinh truyen vao."""
-    ch = cau_hinh or CauHinh.tu_yaml()
-    bo_lam_sach = BoLamSachERA5(ch)
-    return bo_lam_sach.thuc_hien(df)
+    if "valid_time" in df.columns:
+        return BoLamSachERA5(cau_hinh)
+    return BoLamSachGeoNames(cau_hinh)
 
 
-def thong_ke_lam_sach(
-    truoc: pd.DataFrame,
-    sau: pd.DataFrame,
-    cau_hinh: CauHinh | None = None,
-) -> dict[str, int]:
-    """Thong ke ket qua lam sach giua bang truoc va bang sau."""
-    ch = cau_hinh or CauHinh.tu_yaml()
-    bo_lam_sach = BoLamSachERA5(ch)
-    return bo_lam_sach.tinh_thong_ke(truoc, sau)
+def lam_sach(df: pd.DataFrame) -> pd.DataFrame:
+    """
+    Lam sach bang du lieu theo cau hinh mac dinh.
+
+    Tham so:
+        df: Bang du lieu tho can lam sach.
+
+    Tra ve:
+        Bang du lieu da duoc lam sach.   
+    """
+    return _chon_bo_lam_sach(df, CauHinh.tu_yaml()).thuc_hien(df)
+
+
+def thong_ke_lam_sach(truoc: pd.DataFrame, sau: pd.DataFrame) -> dict[str, int]:
+    """Thong ke ket qua lam sach giua bang truoc va bang sau.
+
+    Tham so:
+        truoc: bang du lieu truoc khi lam sach.
+        sau: bang du lieu sau khi lam sach.
+
+    Tra ve:
+        Tu dien bon khoa gia_tri_thieu, ban_ghi_trung, kieu_sai, danh_muc_chuan_hoa.
+    """
+    return _chon_bo_lam_sach(truoc, CauHinh.tu_yaml()).tinh_thong_ke(truoc, sau)
