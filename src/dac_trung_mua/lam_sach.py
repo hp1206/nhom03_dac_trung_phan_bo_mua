@@ -5,6 +5,7 @@ import numpy as np
 
 from pathlib import Path
 from .cau_hinh import CauHinh
+from .lop_co_so import LoiDuLieu, LoiThieuCot
 
 
 logger = logging.getLogger(__name__)
