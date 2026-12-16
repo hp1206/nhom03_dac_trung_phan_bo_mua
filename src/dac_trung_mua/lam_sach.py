@@ -34,11 +34,14 @@ class BoLamSachGeoNames:
     @property
     def cot_can_dung(self) -> tuple[str, ...]:
         nap = self._cau_hinh.nap.geonames
-        return nap.cot_su_dung or nap.danh_sach_cot
+        return list(nap.cot_su_dung) or list(nap.danh_sach_cot)
 
 
     def _ghi_buoc(self, buoc: str, truoc: int, sau: int, ly_do: str) -> None:
         """Ghi nhat ky so dong vao, ra, bi loai cua mot buoc."""
+        if not self._ghi_log_buoc:
+            return
+        
         logger.info(
             "lam_sach | %s: vao=%d ra=%d loai=%d",
             buoc, truoc, sau, truoc - sau
@@ -54,8 +57,20 @@ class BoLamSachGeoNames:
         Tra ve:
             Bang moi chi gom cot trong cot_su_dung theo thu tu cau hinh.
         """
-        ket_qua = df[df.columns.isin(self.cot_can_dung)].copy()
+        ket_qua = df.loc[:, list(self.cot_can_dung)].copy()
         self._ghi_buoc("buoc_loc_cot", len(df), len(ket_qua))
+        return ket_qua
+
+    def loc_gia_tri_thieu(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Xoa di nhung dong co gia tri rong trong cac cot can dung.
+        
+        Tham so:
+            df: bang GeoNames.
+            
+        Tra ve:
+            Bang GeoNames sau khi da xoa nhung dong co gia tri rong."""
+        ket_qua = df[~df[self.cot_can_dung].isna().any(axis = 1)]
+        self._ghi_buoc("buoc_loc_gia_tri_thieu", len(df), len(ket_qua))
         return ket_qua
 
 
@@ -72,7 +87,7 @@ class BoLamSachGeoNames:
         ket_qua["latitude"] = pd.to_numeric(df["latitude"], errors="coerce").astype("Float64")
         ket_qua["longitude"] = pd.to_numeric(df["longitude"], errors="coerce").astype("Float64")
         self._ghi_buoc("buoc_chuan_hoa_kieu", len(df), len(ket_qua))
-        return df
+        return ket_qua
 
 
     def loc_dia_danh(self, df: pd.DataFrame) -> pd.DataFrame:
@@ -119,7 +134,7 @@ class BoLamSachGeoNames:
         buoc = self.buoc_luoi
 
         for goc, moi in (("latitude", "latitude_grid"), ("longitude", "longitude_grid")):
-            ket_qua[moi] = (np.floor(goc / buoc + 0.5) * buoc).round(2)
+            ket_qua[moi] = (np.floor(ket_qua[goc] / buoc + 0.5) * buoc).round(2)
 
         self._ghi_buoc("buoc_chuan_hoa_toa_do", len(df), len(ket_qua))
         return ket_qua
@@ -136,6 +151,7 @@ class BoLamSachGeoNames:
         """
         df = df.copy()
         df = self.loc_cot(df)
+        df = self.loc_gia_tri_thieu(df)
         df = self.chuan_hoa_kieu(df)
         df = self.loc_dia_danh(df)
         df = self.xoa_dia_danh_lich_su(df)
