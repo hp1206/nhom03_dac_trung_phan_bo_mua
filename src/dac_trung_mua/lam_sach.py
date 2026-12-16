@@ -32,12 +32,12 @@ class BoLamSachGeoNames:
 
 
     @property
-    def cot_can_dung(self) -> tuple[str, ...]:
+    def cot_can_dung(self) -> list:
         nap = self._cau_hinh.nap.geonames
         return list(nap.cot_su_dung) or list(nap.danh_sach_cot)
 
 
-    def _ghi_buoc(self, buoc: str, truoc: int, sau: int, ly_do: str) -> None:
+    def _ghi_buoc(self, buoc: str, truoc: int, sau: int) -> None:
         """Ghi nhat ky so dong vao, ra, bi loai cua mot buoc."""
         if not self._ghi_log_buoc:
             return
@@ -69,7 +69,10 @@ class BoLamSachGeoNames:
             
         Tra ve:
             Bang GeoNames sau khi da xoa nhung dong co gia tri rong."""
-        ket_qua = df[~df[self.cot_can_dung].isna().any(axis = 1)]
+        df = df[self.cot_can_dung].copy()
+        dieu_kien = (df.isna() | df.astype("string").apply(lambda cot : cot.str.strip().eq(""))).any(axis = 1)
+        ket_qua = df.loc[~dieu_kien].copy()
+
         self._ghi_buoc("buoc_loc_gia_tri_thieu", len(df), len(ket_qua))
         return ket_qua
 
@@ -116,7 +119,7 @@ class BoLamSachGeoNames:
         Tra ve:
             Bang da loai bo dia danh co ma_lich_su.
         """
-        ket_qua = df.loc[~df["feature_code"].isin(self._quy_tac.ma_lich_su)].copy()
+        ket_qua = df.loc[~df["feature_code"].isin(list(self._quy_tac.ma_lich_su))].copy()
         self._ghi_buoc("buoc_xoa_lich_su", len(df), len(ket_qua))
         return ket_qua
 
@@ -155,7 +158,6 @@ class BoLamSachGeoNames:
         df = self.chuan_hoa_kieu(df)
         df = self.loc_dia_danh(df)
         df = self.xoa_dia_danh_lich_su(df)
-        df = self.chuan_hoa_kieu(df)
         df = self.chuan_hoa_toa_do(df)
 
         return df.reset_index(drop=True)
