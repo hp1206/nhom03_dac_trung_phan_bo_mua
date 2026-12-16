@@ -48,19 +48,6 @@ class BoLamSachGeoNames:
         )
 
 
-    def loc_cot(self, df: pd.DataFrame) -> pd.DataFrame:
-        """Chi giu cac cot can dung theo cau hinh.
-
-        Tham so:
-            df: bang GeoNames.
-
-        Tra ve:
-            Bang moi chi gom cot trong cot_su_dung theo thu tu cau hinh.
-        """
-        ket_qua = df.loc[:, list(self.cot_can_dung)].copy()
-        self._ghi_buoc("buoc_loc_cot", len(df), len(ket_qua))
-        return ket_qua
-
     def loc_gia_tri_thieu(self, df: pd.DataFrame) -> pd.DataFrame:
         """Xoa di nhung dong co gia tri rong trong cac cot can dung.
         
@@ -153,7 +140,6 @@ class BoLamSachGeoNames:
             Bang GeoNames da loc va chuan hoa toa do.
         """
         df = df.copy()
-        df = self.loc_cot(df)
         df = self.loc_gia_tri_thieu(df)
         df = self.chuan_hoa_kieu(df)
         df = self.loc_dia_danh(df)
