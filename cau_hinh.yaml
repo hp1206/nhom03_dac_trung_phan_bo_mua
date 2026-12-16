@@ -12,9 +12,9 @@ du_an:
 
 duong_dan:
   era5_tho:
-    - "data/raw/era5_2024.nc"
-    - "data/raw/era5_2025.nc"
-    - "data/raw/era5_2026_01_08.nc"
+    - "data/raw/era5_vn_tp_2024.nc"
+    - "data/raw/era5_vn_tp_2025.nc"
+    - "data/raw/era5_vn_tp_2026_01_08.nc"
   geonames_tho: "data/raw/VN.txt"
   bang_tra_cuu_mien: "data/external/tinh_mien.csv"
   ranh_gioi_tinh: "data/external/vnm_admin1.geojson"
