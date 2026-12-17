@@ -14,7 +14,7 @@ duong_dan:
   era5_tho:
     - "data/raw/era5_vn_tp_2024.nc"
     - "data/raw/era5_vn_tp_2025.nc"
-    - "data/raw/era5_vn_tp_2026_01_08.nc"
+    - "data/raw/era5_vn_tp_2026.nc"
   geonames_tho: "data/raw/VN.txt"
   bang_tra_cuu_mien: "data/external/tinh_mien.csv"
   ranh_gioi_tinh: "data/external/vnm_admin1.geojson"
@@ -58,7 +58,7 @@ nap:
           tep_dich: "data/raw/era5_vn_tp_2025.nc"
         - nam: 2026
           thang: [1, 2, 3, 4, 5, 6, 7, 8]
-          tep_dich: "data/raw/era5_vn_tp_2026_01_08.nc"
+          tep_dich: "data/raw/era5_vn_tp_2026.nc"
   geonames:
     danh_sach_cot:
       - geonameid
@@ -82,7 +82,6 @@ nap:
       - modification_date
     cot_su_dung:
       - geonameid
-      - name
       - asciiname
       - latitude
       - longitude
@@ -107,17 +106,31 @@ nap:
 
 lam_sach:
   era5:
+    ma_expver_chinh_thuc:
+      - "0001"
+      - "1"
     he_so_doi_don_vi: 1000.0 # Tu m sang mm
+    nguong_am_nho: -0.001
     gia_tri_toi_thieu: 0.0
     gia_tri_toi_da: 500.0
     mui_gio_bu: 7
   geonames:
     ma_quoc_gia: "VN"
     ma_tinh_chuan: "ADM1"
+    ma_tinh_khong_xac_dinh: "00"
     ma_phan_loai_can_dung:
       - "A"
       - "P"
-    ma_lich_su: "H"
+    hau_to_ma_lich_su: "H"
     buoc_luoi: 0.25
+    tien_to_ten_tinh:
+      - "tinh"
+      - "thanh pho"
+    hau_to_ten_tinh:
+      - "city"
+      - "province"
+    bang_tra_ten_tinh:
+      hanoi: "ha noi"
+      thua thien hue: "hue"
 phan_tich:
 bieu_do:
