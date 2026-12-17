@@ -596,7 +596,7 @@ class BoLamSachGeoNames(BoLamSach):
             self._quy_tac.hau_to_ten_tinh,
             self._quy_tac.bang_tra_ten_tinh,
         )
-        so_ten_sua = int((ten_goc != ten_sau).sum())
+        so_ten_sua = int((ten_goc.ne(ten_sau)).sum())
 
         ma_chuan = set(adm1["admin1_code"].astype("string").str.strip())
         ma_chuan.discard("")
