@@ -32,7 +32,7 @@ def ghi_log_buoc(ten_buoc: str, ly_do: str) -> Callable:
         def boc(self: BoLamSach, df: pd.DataFrame, *args, **kwargs) -> pd.DataFrame:
             vao = len(df)
             ket_qua = f(self, df, *args, **kwargs)
-            if getattr(self, "_ghi_log_buoc", True):
+            if self._ghi_log_buoc:
                 ra = len(ket_qua)
                 logger.info(
                     "%s | %s: vao=%d ra=%d loai=%d | ly_do=%s",
@@ -102,7 +102,7 @@ class BoLamSachERA5(BoLamSach):
 
     @ghi_log_buoc("loc_expver_chinh_thuc", "chi giu ban ERA5 chinh thuc, bo ERA5T")
     def _loc_expver_chinh_thuc(self, df: pd.DataFrame) -> pd.DataFrame:
-        """Chi giu ban ghi co ma expver chinh thuc va bo cot phu number, expver."""
+        """Chi giu ban ghi co ma expver chinh thuc va bo cot phu expver."""
         ket_qua = df.loc[self._mat_na_expver_chinh_thuc(df)]
         return ket_qua.drop(columns=["expver"], errors="ignore")
 
