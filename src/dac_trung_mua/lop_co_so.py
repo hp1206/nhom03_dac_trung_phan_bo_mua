@@ -95,24 +95,24 @@ class BoNapDuLieu(ABC):
     @staticmethod
     def kiem_tra_cot(
         df: pd.DataFrame,
-        cot_bat_buoc: Iterable[str],
+        cot_su_dung: Iterable[str],
     ) -> None:
-        """Kiem tra bang du lieu co du cac cot can dung hay khong.
+        """Kiem tra bang du lieu co du cac cot su dung hay khong.
 
         Tham so:
             df: bang du lieu can kiem tra.
-            cot_bat_buoc: tap hop ten cot phai co trong df.
+            cot_su_dung: tap hop ten cot phai co trong df.
 
         Tra ve:
             Khong tra ve gia tri.
 
         Ngoai le:
-            LoiThieuCot: khi thieu mot hoac nhieu cot can dung.
+            LoiThieuCot: khi thieu mot hoac nhieu cot su dung.
         """
-        thieu = [cot for cot in cot_bat_buoc if cot not in df.columns]
+        thieu = [cot for cot in cot_su_dung if cot not in df.columns]
         if thieu:
             raise LoiThieuCot(
-                f"Thieu cac cot can dung: {', '.join(thieu)}"
+                f"Thieu cac cot su dung: {', '.join(thieu)}"
             )
             
     @abstractmethod
@@ -145,3 +145,177 @@ class BoNapDuLieu(ABC):
         if not cac_bang:
             raise LoiDuLieu("Danh sach duong dan can nap khong duoc rong.")
         return pd.concat(cac_bang, ignore_index=True)
+
+
+class BoLamSach(ABC):
+    """Lop truu tuong dinh nghia giao dien chung cho cac bo lam sach du lieu."""
+
+    def __init__(self, ten_nguon: str) -> None:
+        """Khoi tao bo lam sach voi ten nguon mo ta.
+
+        Tham so:
+            ten_nguon: ten dinh danh cua nguon du lieu.
+
+        Tra ve:
+            Khong tra ve gia tri.
+
+        Ngoai le:
+            LoiDuLieu: khi ten_nguon rong hoac khong phai chuoi.
+        """
+        if not isinstance(ten_nguon, str) or not ten_nguon.strip():
+            raise LoiDuLieu("Ten nguon du lieu khong duoc rong.")
+        self._ten_nguon = ten_nguon.strip()
+        self._ghi_log_buoc = True
+
+    @property
+    def ten_nguon(self) -> str:
+        """Tra ve ten nguon du lieu cua bo lam sach.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Chuoi ten nguon du lieu.
+
+        Ngoai le:
+            Khong co.
+        """
+        return self._ten_nguon
+
+    @property
+    @abstractmethod
+    def cot_su_dung(self) -> tuple[str, ...]:
+        """Tra ve danh sach cac cot su dung phai co trong bang dau vao.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Tuple chua ten cac cot su dung.
+
+        Ngoai le:
+            Khong co.
+        """
+
+    def __repr__(self) -> str:
+        """Tra ve chuoi bieu dien doi tuong de ghi nhat ky va go loi.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Chuoi bieu dien lop va ten nguon.
+
+        Ngoai le:
+            Khong co.
+        """
+        return (
+            f"{self.__class__.__name__}"
+            f"(ten_nguon={self._ten_nguon!r})"
+        )
+
+    def kiem_tra_dau_vao(self, df: pd.DataFrame) -> None:
+        """Kiem tra 3 ca bien dau vao: bang rong, thieu cot, cot toan thieu.
+
+        Tham so:
+            df: bang du lieu tho can kiem tra.
+
+        Tra ve:
+            Khong tra ve gia tri.
+
+        Ngoai le:
+            LoiDuLieu: khi bang rong hoac co cot su dung toan gia tri thieu.
+            LoiThieuCot: khi bang thieu it nhat mot cot su dung.
+        """
+        if df.empty:
+            raise LoiDuLieu(f"Bang du lieu {self._ten_nguon} rong.")
+
+        BoNapDuLieu.kiem_tra_cot(df, self.cot_su_dung)
+
+        for cot in self.cot_su_dung:
+            series = df[cot]
+            if series.isna().all():
+                raise LoiDuLieu(
+                    f"Cot '{cot}' cua {self._ten_nguon} toan gia tri thieu."
+                )
+            if pd.api.types.is_string_dtype(series) or series.dtype == object:
+                la_rong = series.isna() | series.astype("string").str.strip().eq("")
+                if la_rong.all():
+                    raise LoiDuLieu(
+                        f"Cot '{cot}' cua {self._ten_nguon} toan gia tri thieu."
+                    )
+
+    @abstractmethod
+    def thuc_hien(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Lam sach bang du lieu tren ban sao, khong sua df truyen vao.
+
+        Tham so:
+            df: bang du lieu tho dau vao.
+
+        Tra ve:
+            Bang du lieu moi da duoc lam sach.
+
+        Ngoai le:
+            LoiDuLieu: khi du lieu dau vao rong hoac toan gia tri thieu.
+            LoiThieuCot: khi thieu cot su dung.
+        """
+
+    @abstractmethod
+    def dem_gia_tri_thieu(self, truoc: pd.DataFrame) -> int:
+        """Dem so dong/o gia tri thieu trong bang tho truoc khi lam sach.
+
+        Tham so:
+            truoc: bang du lieu truoc khi lam sach.
+
+        Tra ve:
+            So nguyen luong gia tri thieu can xu ly.
+
+        Ngoai le:
+            LoiDuLieu: khi bang dau vao khong hop le.
+            LoiThieuCot: khi thieu cot su dung.
+        """
+
+    @abstractmethod
+    def dem_ban_ghi_trung(self, truoc: pd.DataFrame) -> int:
+        """Dem so ban ghi trung theo khoa nghiep vu trong bang tho.
+
+        Tham so:
+            truoc: bang du lieu truoc khi lam sach.
+
+        Tra ve:
+            So nguyen luong ban ghi trung can xu ly.
+
+        Ngoai le:
+            LoiDuLieu: khi bang dau vao khong hop le.
+            LoiThieuCot: khi thieu cot su dung.
+        """
+
+    @abstractmethod
+    def dem_kieu_sai(self, truoc: pd.DataFrame) -> int:
+        """Dem so dong/o co kieu du lieu sai (khong ep kieu duoc) trong bang tho.
+
+        Tham so:
+            truoc: bang du lieu truoc khi lam sach.
+
+        Tra ve:
+            So nguyen luong gia tri sai kieu can xu ly.
+
+        Ngoai le:
+            LoiDuLieu: khi bang dau vao khong hop le.
+            LoiThieuCot: khi thieu cot su dung.
+        """
+
+    @abstractmethod
+    def dem_danh_muc_chuan_hoa(self, truoc: pd.DataFrame) -> int:
+        """Dem so gia tri danh muc chua chuan hoa trong bang tho.
+
+        Tham so:
+            truoc: bang du lieu truoc khi lam sach.
+
+        Tra ve:
+            So nguyen luong gia tri danh muc da/can chuan hoa.
+
+        Ngoai le:
+            LoiDuLieu: khi bang dau vao khong hop le.
+            LoiThieuCot: khi thieu cot su dung.
+        """

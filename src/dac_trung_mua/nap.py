@@ -137,15 +137,6 @@ class BoNapTinhMien(BoNapDuLieu):
                 
         return df[list(self._quy_tac.cot_su_dung)].copy()
     
-def _doc_cau_hinh_mac_dinh() -> CauHinh:
-    """Tim va doc tep cau_hinh.yaml tu thu muc hien tai hoac goc du an."""
-    tep_hien_tai = Path("cau_hinh.yaml")
-    if tep_hien_tai.is_file():
-        return CauHinh.tu_yaml(tep_hien_tai)
-    tep_goc = Path(__file__).resolve().parents[2] / "cau_hinh.yaml"
-    return CauHinh.tu_yaml(tep_goc)
-
-
 def nap_du_lieu(duong_dan: str | Path) -> pd.DataFrame:
     """Nap du lieu tho tu tep (.nc, .txt hoac .csv) va tra ve DataFrame.
 
@@ -161,7 +152,7 @@ def nap_du_lieu(duong_dan: str | Path) -> pd.DataFrame:
         LoiThieuCot: khi tep thieu mot hoac nhieu cot su dung theo cau hinh.
     """
     tep = BoNapDuLieu.kiem_tra_tep(duong_dan)
-    cfg = _doc_cau_hinh_mac_dinh()
+    cfg = CauHinh.mac_dinh()
 
     match tep.suffix.lower():
         case ".nc":
