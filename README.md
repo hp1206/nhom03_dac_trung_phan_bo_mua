@@ -44,6 +44,18 @@ Thông tin nguồn dữ liệu:
 
 ## Quyết định làm sạch dữ liệu
 
+### 1. ERA5
+
+ - **Ghi chú:** Bộ dữ liệu hiện tại qua kiểm tra sơ bộ không ghi nhận các khuyết tật nghiêm trọng kể trên. Tuy nhiên, các quy tắc này vẫn được thiết lập sẵn trong quy trình xử lý (pipeline) nhằm đảm bảo tính ổn định và kiểm soát chất lượng tự động khi mở rộng hoặc cập nhật dữ liệu mới trong tương lai.
+
+| Khuyết tật tiềm ẩn | Cách xử lý | Lý do chọn cách đó |
+| :--- | :--- | :--- |
+| **Dữ liệu chưa được kiểm chứng** (`expver = "005"`) | Xóa các dòng có `expver = "005"`. | Mã `"005"` là dữ liệu chưa được kiểm tra/hiệu chỉnh chính xác (thường là dữ liệu sơ bộ/dự báo nhanh), giữ lại có thể làm sai lệch độ tin cậy của phân tích. |
+| **Dữ liệu bị thiếu (Missing values)** tại các cột `longitude`, `latitude` hoặc `tp` | Xóa các dòng có giá trị `NaN` ở ít nhất một trong ba cột trên. | Tọa độ địa lý và lượng mưa là các thông tin cốt lõi. Không có tọa độ hoặc giá trị `tp` thì dòng dữ liệu không có ý nghĩa phân tích không gian/thời gian, việc nội suy cũng dễ gây sai số. |
+| **Không đồng nhất múi giờ** (`valid_time` ở UTC) | Chuyển đổi múi giờ của cột `valid_time` từ UTC sang **UTC+7**. | Đồng bộ hóa thời gian với múi giờ địa phương (Việt Nam), giúp việc đối chiếu, trực quan hóa và phân tích theo ngày/giờ thực tế trở nên chính xác và dễ hiểu hơn. |
+| **Nhiễu âm thuật toán & đơn vị chưa thuận tiện** (`tp` có giá trị âm rất nhỏ do sai số mô hình; đơn vị là mét `m`) | Khử âm nhiễu vào những ngày trời quang (gán giá trị âm nhiễu về 0) và nhân 1000 để đổi đơn vị từ `m` sang `mm`. | Lượng mưa thực tế không âm (nhiễu do sai số thuật toán); đơn vị `mm` là chuẩn khí tượng giúp dễ đọc và so sánh hơn `m`. |
+| **Giá trị ngoại lai / bất thường (Outliers)** (`tp` nhỏ hơn 0 mm hoặc lớn hơn 500 mm) | Loại bỏ các dòng có `tp` nhỏ hơn 0 mm hoặc lớn hơn 500 mm. | Loại bỏ các giá trị vô lý (âm) hoặc cực đoan bất thường (> 500 mm) để tránh làm lệch kết quả thống kê và mô hình dự báo. |
+
 ## Kết quả chính
 
 ## Môi trường
