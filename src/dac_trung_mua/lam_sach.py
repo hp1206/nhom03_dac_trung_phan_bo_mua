@@ -78,21 +78,6 @@ class BoLamSachERA5(BoLamSach):
         self._quy_tac = quy_tac
         self._cot_su_dung = tuple(cot_su_dung)
 
-    @property
-    def cot_su_dung(self) -> tuple[str, ...]:
-        """Tra ve cac cot su dung cua bang ERA5.
-
-        Tham so:
-            Khong co.
-
-        Tra ve:
-            Tuple ten cac cot su dung.
-
-        Ngoai le:
-            Khong co.
-        """
-        return self._cot_su_dung
-
     def _mat_na_expver_chinh_thuc(self, df: pd.DataFrame) -> pd.Series:
         """Tra ve mat na cac dong thuoc ban ERA5 chinh thuc theo expver."""
         if "expver" not in df.columns:
@@ -305,21 +290,6 @@ class BoLamSachGeoNames(BoLamSach):
             raise LoiDuLieu("Danh sach cot_su_dung cua GeoNames khong duoc rong.")
         self._quy_tac = quy_tac
         self._cot_su_dung = tuple(cot_su_dung)
-
-    @property
-    def cot_su_dung(self) -> tuple[str, ...]:
-        """Tra ve cac cot su dung cua bang GeoNames.
-
-        Tham so:
-            Khong co.
-
-        Tra ve:
-            Tuple ten cac cot su dung.
-
-        Ngoai le:
-            Khong co.
-        """
-        return self._cot_su_dung
 
     @staticmethod
     def chuan_hoa_ten_tinh(
