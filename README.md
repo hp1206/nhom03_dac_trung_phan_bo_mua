@@ -1,11 +1,5 @@
 # Chủ đề: Đặc trưng phân bố mưa theo khung giờ và vùng miền tại Việt Nam từ dữ liệu ERA5 và GeoNames
 
-## Giới thiệu
-
-Dự án nghiên cứu đặc trưng phân bố lượng mưa theo khung giờ và vùng miền tại Việt Nam trong giai đoạn từ tháng 01/2024 đến tháng 08/2026.
-
-Dự án sử dụng dữ liệu khí tượng ERA5 của Copernicus Climate Change Service (C3S) kết hợp với dữ liệu địa danh GeoNames để tổ chức, xử lý và phân tích lượng mưa theo không gian và thời gian.
-
 ## Câu hỏi phân tích
 
 Trong giai đoạn 2024-8/2026, tần suất xuất hiện mưa và cường độ lượng mưa trung bình theo các khung giờ trong ngày phân hóa như thế nào giữa ba miền Bắc Bộ, Trung Bộ và Nam Bộ. Khung giờ tan tầm (16:00–19:00) có phải là khoảng thời gian ghi nhận tỷ lệ giờ mưa cao nhất hay không?
@@ -40,7 +34,54 @@ Thông tin nguồn dữ liệu:
 
 ## Cấu trúc thư mục
 
+```text
+nhom03_dac_trung_phan_bo_mua/
+|
+├── README.md
+├── PHAN_CONG.md
+├── requirements.txt
+├── cau_hinh.yaml
+├── chay.py
+├── .gitignore
+├── data/
+│   └── raw/
+|       ├── VN.txt/
+|       └──
+│   ├── external/
+│   ├── interim/
+│   └── processed/
+├── src/
+│   └── dac_trung_mua/
+│       ├── __init__.py
+│       ├── cau_hinh.py
+│       ├── lop_co_so.py
+│       ├── nap.py
+│       ├── lam_sach.py
+│       ├── phan_tich.py
+│       └── bieu_do.py
+├── tests/
+│   ├── du_lieu_mau/
+│   ├── test_nap.py
+│   ├── test_lam_sach.py
+│   ├── test_phan_tich.py
+│   └── test_bieu_do.py
+├── notebooks/
+│   └── 1_0-khao-sat-ban-dau.ipynb
+├── ket_qua/
+│   ├── hinh/
+│   ├── bang/
+│   ├── tom_tat.json
+│   └── nhat_ky.log
+└── tai_lieu/
+    ├── BAO_CAO.pdf
+    ├── SLIDE.pdf
+    └── tu_dien_du_lieu.md
+```
+
 ## Danh sách lớp
+
+| Tên lớp | Tệp | Trách nhiệm |
+| ------- | --- | ----------- |
 
 ## Quyết định làm sạch dữ liệu
 
