@@ -598,6 +598,140 @@ class CauHinhLamSach:
         )
 
 
+# Phan tich & bieu do
+
+
+@dataclass(frozen=True)
+class KhungGio:
+    """Mot khung gio trong ngay gom nhan va khoang [gio_bat_dau, gio_ket_thuc]."""
+
+    nhan: str
+    gio_bat_dau: int
+    gio_ket_thuc: int
+
+    def __post_init__(self) -> None:
+        if not (0 <= self.gio_bat_dau <= self.gio_ket_thuc <= 23):
+            raise LoiCauHinh(
+                f"Khung gio '{self.nhan}' phai thoa 0 <= gio_bat_dau <= gio_ket_thuc <= 23."
+            )
+
+    @classmethod
+    def tu_dict(cls, raw: object) -> "KhungGio":
+        """Tao KhungGio tu dict doc trong YAML.
+
+        Tham so:
+            raw: tu dien chua nhan, gio_bat_dau, gio_ket_thuc.
+
+        Tra ve:
+            Doi tuong KhungGio hop le.
+
+        Ngoai le:
+            LoiCauHinh: khi thieu khoa hoac khoang gio khong hop le.
+        """
+        return cls(
+            nhan=_kt_chuoi(_lay(raw, "nhan", "phan_tich.khung_gio"), "nhan"),
+            gio_bat_dau=_kt_so_nguyen(
+                _lay(raw, "gio_bat_dau", "phan_tich.khung_gio"), "gio_bat_dau"
+            ),
+            gio_ket_thuc=_kt_so_nguyen(
+                _lay(raw, "gio_ket_thuc", "phan_tich.khung_gio"), "gio_ket_thuc"
+            ),
+        )
+
+
+@dataclass(frozen=True)
+class CauHinhPhanTich:
+    """Tham so thoi gian, nguong mua va khung gio cho khau phan tich."""
+
+    ngay_bat_dau: str
+    ngay_ket_thuc: str
+    nguong_gio_mua_mm: float
+    khung_gio_tan_tam: str
+    khung_gio: tuple[KhungGio, ...]
+    thu_tu_mien: tuple[str, ...]
+
+    def __post_init__(self) -> None:
+        if self.nguong_gio_mua_mm < 0:
+            raise LoiCauHinh("'phan_tich.nguong_gio_mua_mm' phai >= 0.")
+        nhan_hop_le = {kg.nhan for kg in self.khung_gio}
+        if self.khung_gio_tan_tam not in nhan_hop_le:
+            raise LoiCauHinh(
+                f"'khung_gio_tan_tam' ({self.khung_gio_tan_tam!r}) "
+                "phai nam trong danh sach khung_gio."
+            )
+
+    @classmethod
+    def tu_dict(cls, raw: object) -> "CauHinhPhanTich":
+        """Tao CauHinhPhanTich tu dict.
+
+        Tham so:
+            raw: tu dien cau hinh muc phan_tich.
+
+        Tra ve:
+            Doi tuong CauHinhPhanTich hop le.
+
+        Ngoai le:
+            LoiCauHinh: khi thieu khoa hoac gia tri tham so khong hop le.
+        """
+        ds_kg = _lay(raw, "khung_gio", "phan_tich")
+        if not isinstance(ds_kg, list) or not ds_kg:
+            raise LoiCauHinh("'phan_tich.khung_gio' phai la danh sach khong rong.")
+        return cls(
+            ngay_bat_dau=_kt_chuoi(
+                _lay(raw, "ngay_bat_dau", "phan_tich"), "ngay_bat_dau"
+            ),
+            ngay_ket_thuc=_kt_chuoi(
+                _lay(raw, "ngay_ket_thuc", "phan_tich"), "ngay_ket_thuc"
+            ),
+            nguong_gio_mua_mm=_kt_so_thuc(
+                _lay(raw, "nguong_gio_mua_mm", "phan_tich"), "nguong_gio_mua_mm"
+            ),
+            khung_gio_tan_tam=_kt_chuoi(
+                _lay(raw, "khung_gio_tan_tam", "phan_tich"), "khung_gio_tan_tam"
+            ),
+            khung_gio=tuple(KhungGio.tu_dict(kg) for kg in ds_kg),
+            thu_tu_mien=_kt_tuple_chuoi(
+                _lay(raw, "thu_tu_mien", "phan_tich"), "thu_tu_mien"
+            ),
+        )
+
+
+@dataclass(frozen=True)
+class CauHinhBieuDo:
+    """Tham so do phan giai va bang mau cho khau ve bieu do."""
+
+    dpi: int
+    mau_mien: dict[str, str]
+    mau_tan_tam: str
+
+    def __post_init__(self) -> None:
+        if self.dpi < 150:
+            raise LoiCauHinh("'bieu_do.dpi' phai >= 150 theo yeu cau do an.")
+
+    @classmethod
+    def tu_dict(cls, raw: object) -> "CauHinhBieuDo":
+        """Tao CauHinhBieuDo tu dict.
+
+        Tham so:
+            raw: tu dien cau hinh muc bieu_do.
+
+        Tra ve:
+            Doi tuong CauHinhBieuDo hop le.
+
+        Ngoai le:
+            LoiCauHinh: khi dpi < 150 hoac thieu bang mau.
+        """
+        return cls(
+            dpi=_kt_so_nguyen(_lay(raw, "dpi", "bieu_do"), "dpi"),
+            mau_mien=_kt_dict_chuoi(
+                _lay(raw, "mau_mien", "bieu_do"), "bieu_do.mau_mien"
+            ),
+            mau_tan_tam=_kt_chuoi(
+                _lay(raw, "mau_tan_tam", "bieu_do"), "mau_tan_tam"
+            ),
+        )
+
+
 # Cau hinh tong hop
 
 
@@ -609,6 +743,8 @@ class CauHinh:
     duong_dan: DuongDan
     nap: CauHinhNap
     lam_sach: CauHinhLamSach
+    phan_tich: CauHinhPhanTich
+    bieu_do: CauHinhBieuDo
 
     @classmethod
     def tu_yaml(cls, duong_dan: str | Path = "cau_hinh.yaml") -> "CauHinh":
@@ -641,6 +777,8 @@ class CauHinh:
             duong_dan=DuongDan.tu_dict(_lay(raw, "duong_dan", "goc")),
             nap=CauHinhNap.tu_dict(_lay(raw, "nap", "goc")),
             lam_sach=CauHinhLamSach.tu_dict(_lay(raw, "lam_sach", "goc")),
+            phan_tich=CauHinhPhanTich.tu_dict(_lay(raw, "phan_tich", "goc")),
+            bieu_do=CauHinhBieuDo.tu_dict(_lay(raw, "bieu_do", "goc")),
         )
 
     @classmethod

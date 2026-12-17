@@ -5,7 +5,7 @@ du_an:
     - "24110222" # Huynh Hoang Phuc
     - "24110225" # Nguyen Huu Phuoc
   cau_hoi: >-
-    Trong giai doan 1/2024-8/2026, tan suat xuat hien mua va cuong do luong mua trung binh
+    Trong giai doan 1/2024-9/2026, tan suat xuat hien mua va cuong do luong mua trung binh
     theo cac khung gio trong ngay phan hoa nhu the nao giua ba mien Bac Bo, Trung Bo va Nam Bo.
     Khung gio tan tam (16:00-19:00) co phai la khoang thoi gian ghi nhan ty le gio mua cao nhat hay khong?
   seed: 2026
@@ -133,4 +133,38 @@ lam_sach:
       hanoi: "ha noi"
       thua thien hue: "hue"
 phan_tich:
+  ngay_bat_dau: "2024-01-01 00:00:00"
+  ngay_ket_thuc: "2026-09-30 23:00:00"
+  nguong_gio_mua_mm: 0.1
+  khung_gio_tan_tam: "16:00-19:00"
+  khung_gio:
+    - nhan: "00:00-03:00"
+      gio_bat_dau: 0
+      gio_ket_thuc: 3
+    - nhan: "04:00-07:00"
+      gio_bat_dau: 4
+      gio_ket_thuc: 7
+    - nhan: "08:00-11:00"
+      gio_bat_dau: 8
+      gio_ket_thuc: 11
+    - nhan: "12:00-15:00"
+      gio_bat_dau: 12
+      gio_ket_thuc: 15
+    - nhan: "16:00-19:00"
+      gio_bat_dau: 16
+      gio_ket_thuc: 19
+    - nhan: "20:00-23:00"
+      gio_bat_dau: 20
+      gio_ket_thuc: 23
+  thu_tu_mien:
+    - "Bac"
+    - "Trung"
+    - "Nam"
+
 bieu_do:
+  dpi: 150
+  mau_mien:
+    Bac: "#1f77b4"
+    Trung: "#ff7f0e"
+    Nam: "#2ca02c"
+  mau_tan_tam: "#ffe5b4"
