@@ -114,7 +114,8 @@ class DuongDan:
     era5_tho: tuple[Path, ...]
     geonames_tho: Path
     bang_tra_cuu_mien: Path
-    ranh_gioi_tinh: Path
+    thu_muc_interim: Path
+    thu_muc_processed: Path
     thu_muc_ket_qua: Path
     thu_muc_hinh: Path
     thu_muc_bang: Path
@@ -145,9 +146,12 @@ class DuongDan:
             bang_tra_cuu_mien=_kt_duong_dan(
                 _lay(raw, "bang_tra_cuu_mien", "duong_dan"), "bang_tra_cuu_mien"
             ),
-            ranh_gioi_tinh=_kt_duong_dan(
-                            _lay(raw, "ranh_gioi_tinh", "duong_dan"), "ranh_gioi_tinh"
-                        ),
+            thu_muc_interim=_kt_duong_dan(
+                _lay(raw, "thu_muc_interim", "duong_dan"), "thu_muc_interim"
+            ),
+            thu_muc_processed=_kt_duong_dan(
+                _lay(raw, "thu_muc_processed", "duong_dan"), "thu_muc_processed"
+            ),
             thu_muc_ket_qua=_kt_duong_dan(
                 _lay(raw, "thu_muc_ket_qua", "duong_dan"), "thu_muc_ket_qua"
             ),
