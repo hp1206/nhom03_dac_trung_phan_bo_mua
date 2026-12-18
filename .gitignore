@@ -5,8 +5,9 @@ ket_qua/
 # Môi trường ảo
 .venv/
 
-# Cache của Python
+# Cache của Python và pytest
 __pycache__/
+.pytest_cache/
 
 # Tệp cấu hình của IDE
 .vscode/
