@@ -4,7 +4,7 @@
 
 | Tên biến | Kiểu dữ liệu | Miền giá trị (Min – Max) | Đơn vị | Mô tả ngắn |
 | :--- | :--- | :--- | :--- | :--- |
-| `valid_time` | `datetime64[ns]` | `2024-01-01 00:00:00` – `2026-08-12 08:00:00` | Giờ (UTC) | Thời điểm hiệu lực của dữ liệu |
+| `valid_time` | `datetime64[ns]` | `2024-01-01 00:00:00` – `2026-12-12 03:00:00` | Giờ (UTC) | Thời điểm hiệu lực của dữ liệu |
 | `latitude` | `float64` | 8,5 – 23,5 | Độ (`°`) | Vĩ độ |
 | `longitude` | `float64` | 102,0 – 110,0 | Độ (`°`) | Kinh độ |
 | `tp` | `float32` | 0,0 – 0,059767 | Mét (`m`) | Tổng lượng mưa tích lũy theo giờ |
