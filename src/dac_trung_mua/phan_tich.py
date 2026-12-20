@@ -231,6 +231,11 @@ class BoPhanTich:
         if tg.isna().all():
             raise LoiDuLieu("Cot 'valid_time' toan gia tri thieu hoac sai dinh dang.")
 
+        tp_so = pd.to_numeric(ket_qua["tp"], errors="coerce")
+        if tp_so.isna().all():
+            raise LoiDuLieu("Cot 'tp' toan gia tri thieu hoac khong phai so.")
+        ket_qua["tp"] = tp_so
+
         tg_mua = tg - pd.Timedelta(hours=1)
         if "gio" not in ket_qua.columns:
             ket_qua["gio"] = tg_mua.dt.hour.astype("int8")
@@ -245,10 +250,17 @@ class BoPhanTich:
         if "co_mua" not in ket_qua.columns:
             ket_qua["co_mua"] = ket_qua["tp"] >= self._quy_tac.nguong_gio_mua_mm
         if "mien" in ket_qua.columns:
+            mien_hop_le = ket_qua["mien"].where(
+                ket_qua["mien"].isin(self._quy_tac.thu_tu_mien)
+            )
+            if mien_hop_le.isna().all():
+                raise LoiDuLieu(
+                    "Cot 'mien' khong co gia tri nao thuoc danh sach mien trong cau hinh."
+                )
             kieu_mien = pd.CategoricalDtype(
                 categories=list(self._quy_tac.thu_tu_mien), ordered=True
             )
-            ket_qua["mien"] = ket_qua["mien"].astype(kieu_mien)
+            ket_qua["mien"] = mien_hop_le.astype(kieu_mien)
         return ket_qua
 
     def tong_hop(self, df: pd.DataFrame, theo: list[str]) -> pd.DataFrame:
@@ -274,6 +286,9 @@ class BoPhanTich:
 
         du_lieu = self.gan_cot_dan_xuat(df)
         BoNapDuLieu.kiem_tra_cot(du_lieu, theo)
+        for cot in theo:
+            if du_lieu[cot].isna().all():
+                raise LoiDuLieu(f"Cot nhom '{cot}' toan gia tri thieu.")
 
         chung = (
             du_lieu.groupby(theo, observed=True, as_index=False)
@@ -312,7 +327,13 @@ class BoPhanTich:
             )
             chi_tiet_mua = chi_tiet_mua.merge(p90, on=theo, how="left")
             ket_qua = chung.merge(chi_tiet_mua, on=theo, how="left")
-            ket_qua["do_lech_chuan_mm"] = ket_qua["do_lech_chuan_mm"].fillna(0.0)
+            for cot in (
+                "cuong_do_tb_gio_mua_mm",
+                "cuong_do_trung_vi_mm",
+                "cuong_do_p90_mm",
+                "do_lech_chuan_mm",
+            ):
+                ket_qua[cot] = ket_qua[cot].fillna(0.0)
 
         cac_cot_lam_tron = [
             "tan_suat_mua_pct",

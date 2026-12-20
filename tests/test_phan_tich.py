@@ -137,3 +137,36 @@ def test_hop_nhat_xu_ly_khoa_khong_khop() -> None:
     assert len(hop) == 12
     assert set(hop["mien"]) == {"Bac", "Nam"}
     assert {"gio", "thang", "khung_gio", "co_mua"}.issubset(hop.columns)
+
+
+def test_tong_hop_tp_toan_thieu(bang_phan_tich_mau: pd.DataFrame) -> None:
+    """Ca bien: cot tp toan NaN hoac khong phai so phai phat LoiDuLieu."""
+    df_loi = bang_phan_tich_mau.copy()
+    df_loi["tp"] = "khong_phai_so"
+    with pytest.raises(LoiDuLieu):
+        tong_hop(df_loi, ["mien"])
+
+
+def test_tra_loi_cau_hoi_mien_khong_hop_le(bang_phan_tich_mau: pd.DataFrame) -> None:
+    """Ca bien: cot mien toan NaN hoac ngoai cau hinh phai phat LoiDuLieu."""
+    df_loi = bang_phan_tich_mau.copy()
+    df_loi["mien"] = "MienLa"
+    with pytest.raises(LoiDuLieu):
+        tra_loi_cau_hoi(df_loi)
+
+
+def test_tong_hop_mot_mien_khong_mua(bang_phan_tich_mau: pd.DataFrame) -> None:
+    """Ca bien: khi 1 mien co 0 gio mua, 4 cot cuong do phai la 0.0 chu khong phai NaN."""
+    df_kho = bang_phan_tich_mau.copy()
+    df_kho.loc[df_kho["mien"] == "Trung", "tp"] = 0.0
+    kq = tong_hop(df_kho, ["mien"])
+
+    dong_trung = kq.loc[kq["mien"].astype(str) == "Trung"].iloc[0]
+    for cot in (
+        "cuong_do_tb_gio_mua_mm",
+        "cuong_do_trung_vi_mm",
+        "cuong_do_p90_mm",
+        "do_lech_chuan_mm",
+    ):
+        assert dong_trung[cot] == 0.0
+
