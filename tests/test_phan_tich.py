@@ -106,7 +106,7 @@ def test_tra_loi_cau_hoi_hop_le(bang_phan_tich_mau: pd.DataFrame) -> None:
 
     assert len(kq) >= 3
     assert all(isinstance(v, (int, float, str)) for v in kq.values())
-    assert kq["mien_cuong_do_mua_cao_nhat"] == "Nam"
+    assert kq["khung_gio_dinh_nam"] == "12:00-16:00"
     assert kq["khung_gio_dinh_toan_quoc"] == "12:00-16:00"
     assert kq["tan_tam_la_cao_nhat_toan_quoc"] == "Khong"
 
@@ -169,4 +169,24 @@ def test_tong_hop_mot_mien_khong_mua(bang_phan_tich_mau: pd.DataFrame) -> None:
         "do_lech_chuan_mm",
     ):
         assert dong_trung[cot] == 0.0
+
+
+def test_tong_hop_valid_time_thieu_mot_dong(bang_phan_tich_mau: pd.DataFrame) -> None:
+    """Ca bien: 1 dong valid_time loi trong bang phai phat LoiDuLieu, khong vo int8."""
+    df_loi = bang_phan_tich_mau.copy()
+    df_loi.loc[0, "valid_time"] = pd.NaT
+    with pytest.raises(LoiDuLieu):
+        tong_hop(df_loi, ["mien"])
+
+
+def test_hop_nhat_tinh_mien_thieu_cot_ten_tinh() -> None:
+    """Ca bien: tinh_mien thieu cot ten_tinh phai phat LoiThieuCot thay vi KeyError."""
+    cfg = CauHinh.mac_dinh()
+    era5_s = lam_sach(nap_du_lieu(DU_LIEU_MAU / "era5_mau.nc"))
+    gn_s = lam_sach(nap_du_lieu(DU_LIEU_MAU / "geonames_mau.txt"))
+    tm = nap_du_lieu(DU_LIEU_MAU / "tinh_mien_mau.csv").drop(columns=["ten_tinh"])
+
+    with pytest.raises(LoiThieuCot):
+        BoHopNhat(cfg.phan_tich).hop_nhat(era5_s, gn_s, tm)
+
 
