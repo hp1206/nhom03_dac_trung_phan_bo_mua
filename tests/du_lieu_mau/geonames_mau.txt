@@ -1,0 +1,9 @@
+1	Hà Nội	Thanh pho Ha Noi		21.02	105.84	A	ADM1	VN		44				8000000		12	Asia/Bangkok	2025-01-01
+2	Huế	Tinh Thua Thien Hue		16.46	107.59	A	ADM1	VN		66				1200000		10	Asia/Bangkok	2025-01-01
+3	TP.HCM	Ho Chi Minh City		10.77	106.70	A	ADM1	VN		20				9000000		11	Asia/Bangkok	2025-01-01
+4	Ba Dinh	Ba Dinh		21.03	105.82	P	PPL	VN		44				220000		12	Asia/Bangkok	2025-01-01
+5	Cau Giay	Cau Giay		21.04	105.79	P	PPL	VN		44				290000		12	Asia/Bangkok	2025-01-01
+6	Old Town	Old Town		16.40	107.55	P	PPLH	VN		66				100		10	Asia/Bangkok	2025-01-01
+7	Diem Trong	Diem Trong		10.75	106.75	P	PPL	VN						50		5	Asia/Bangkok	2025-01-01
+8	Diem 00	Diem 00		10.75	106.75	P	PPL	VN		00				50		5	Asia/Bangkok	2025-01-01
+9	Toa Do Loi	Toa Do Loi		khong_hop_le	106.75	P	PPL	VN		20				10		5	Asia/Bangkok	2025-01-01
