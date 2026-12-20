@@ -5,7 +5,7 @@ import logging
 import pandas as pd
 
 from .cau_hinh import CauHinh, CauHinhPhanTich
-from .lop_co_so import BoNapDuLieu, LoiDuLieu, LoiThieuCot
+from .lop_co_so import BoNapDuLieu, LoiDuLieu
 
 logger = logging.getLogger(__name__)
 
@@ -26,6 +26,23 @@ class BoHopNhat:
             Khong co.
         """
         self._quy_tac = quy_tac
+
+    def __repr__(self) -> str:
+        """Tra ve chuoi bieu dien gon cua bo hop nhat.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Chuoi bieu dien khoang thoi gian phan tich cua bo hop nhat.
+
+        Ngoai le:
+            Khong co.
+        """
+        return (
+            f"BoHopNhat(ngay_bat_dau={self._quy_tac.ngay_bat_dau!r}, "
+            f"ngay_ket_thuc={self._quy_tac.ngay_ket_thuc!r})"
+        )
 
     def hop_nhat(
         self,
@@ -148,6 +165,23 @@ class BoPhanTich:
         """
         self._quy_tac = quy_tac
 
+    def __repr__(self) -> str:
+        """Tra ve chuoi bieu dien gon cua bo phan tich.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Chuoi bieu dien nguong mua va khung gio tan tam dang ap dung.
+
+        Ngoai le:
+            Khong co.
+        """
+        return (
+            f"BoPhanTich(nguong_mua_mm={self._quy_tac.nguong_gio_mua_mm!r}, "
+            f"tan_tam={self._quy_tac.khung_gio_tan_tam!r})"
+        )
+
     @property
     def quy_tac(self) -> CauHinhPhanTich:
         """Tra ve doi tuong cau hinh phan tich hien tai.
@@ -174,6 +208,10 @@ class BoPhanTich:
     def gan_cot_dan_xuat(self, df: pd.DataFrame) -> pd.DataFrame:
         """Bo sung cac cot gio, thang, khung_gio va co_mua neu chua co.
 
+        Theo quy uoc tich luy 1 gio (accum) cua ERA5, moc valid_time = t phan anh
+        luong mua tu (t - 1 gio) den t; do do gio va thang duoc trich tu (valid_time - 1h)
+        de gio = x tuong ung chinh xac khoang vat ly [x:00, x+1:00).
+
         Tham so:
             df: bang du lieu sach co cot valid_time va tp.
 
@@ -193,10 +231,11 @@ class BoPhanTich:
         if tg.isna().all():
             raise LoiDuLieu("Cot 'valid_time' toan gia tri thieu hoac sai dinh dang.")
 
+        tg_mua = tg - pd.Timedelta(hours=1)
         if "gio" not in ket_qua.columns:
-            ket_qua["gio"] = tg.dt.hour.astype("int8")
+            ket_qua["gio"] = tg_mua.dt.hour.astype("int8")
         if "thang" not in ket_qua.columns:
-            ket_qua["thang"] = tg.dt.month.astype("int8")
+            ket_qua["thang"] = tg_mua.dt.month.astype("int8")
         if "khung_gio" not in ket_qua.columns:
             thu_tu_kg = [kg.nhan for kg in self._quy_tac.khung_gio]
             kieu_kg = pd.CategoricalDtype(categories=thu_tu_kg, ordered=True)
