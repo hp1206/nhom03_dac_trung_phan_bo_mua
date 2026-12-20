@@ -13,6 +13,21 @@ logger = logging.getLogger(__name__)
 class BoHopNhat:
     """Hop nhat ERA5 sach, GeoNames sach va bang tra tinh-mien thanh bang phan tich."""
 
+    _COT_ERA5: tuple[str, ...] = ("valid_time", "latitude", "longitude", "tp")
+    _COT_GEONAMES: tuple[str, ...] = (
+        "latitude_grid",
+        "longitude_grid",
+        "admin1_code",
+        "ten_chuan",
+    )
+    _COT_TINH_MIEN: tuple[str, ...] = (
+        "ten_chuan",
+        "ten_tinh",
+        "vung_kt_xh",
+        "mien",
+        "mien_day_du",
+    )
+
     def __init__(self, quy_tac: CauHinhPhanTich) -> None:
         """Khoi tao bo hop nhat voi quy tac thoi gian va nguong mua.
 
@@ -26,6 +41,21 @@ class BoHopNhat:
             Khong co.
         """
         self._quy_tac = quy_tac
+
+    @property
+    def quy_tac(self) -> CauHinhPhanTich:
+        """Tra ve doi tuong cau hinh phan tich dang ap dung.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Doi tuong CauHinhPhanTich.
+
+        Ngoai le:
+            Khong co.
+        """
+        return self._quy_tac
 
     def __repr__(self) -> str:
         """Tra ve chuoi bieu dien gon cua bo hop nhat.
@@ -56,7 +86,8 @@ class BoHopNhat:
             era5_sach: bang ERA5 da lam sach (valid_time, latitude, longitude, tp).
             geonames_sach: bang GeoNames da khong trung o luoi (latitude_grid,
                 longitude_grid, admin1_code, ten_chuan).
-            tinh_mien: bang tra cuu tinh - vung - mien (ten_chuan, mien, mien_day_du).
+            tinh_mien: bang tra cuu tinh - vung - mien (ten_chuan, ten_tinh,
+                vung_kt_xh, mien, mien_day_du).
 
         Tra ve:
             Bang du lieu dat lien da hop nhat, loc dung giai doan va gan cot dan xuat.
@@ -73,52 +104,54 @@ class BoHopNhat:
             if bang.empty:
                 raise LoiDuLieu(f"Bang {ten} rong, khong the hop nhat.")
 
-        BoNapDuLieu.kiem_tra_cot(era5_sach, ("valid_time", "latitude", "longitude", "tp"))
-        BoNapDuLieu.kiem_tra_cot(
-            geonames_sach, ("latitude_grid", "longitude_grid", "admin1_code", "ten_chuan")
-        )
-        BoNapDuLieu.kiem_tra_cot(tinh_mien, ("ten_chuan", "mien", "mien_day_du"))
+        BoNapDuLieu.kiem_tra_cot(era5_sach, self._COT_ERA5)
+        BoNapDuLieu.kiem_tra_cot(geonames_sach, self._COT_GEONAMES)
+        BoNapDuLieu.kiem_tra_cot(tinh_mien, self._COT_TINH_MIEN)
 
         if geonames_sach.duplicated(subset=["latitude_grid", "longitude_grid"]).any():
             raise LoiDuLieu(
                 "Bang GeoNames van con trung khoa o luoi (latitude_grid, longitude_grid)."
             )
 
-        bang_tm = tinh_mien.drop_duplicates(subset=["ten_chuan"], keep="first").copy()
-        bang_tm["ten_chuan"] = bang_tm["ten_chuan"].astype("string").str.strip().str.lower()
+        bang_gn = geonames_sach.copy()
+        bang_gn["ten_chuan"] = (
+            bang_gn["ten_chuan"].astype("string").str.strip().str.lower()
+        )
+        bang_tm = tinh_mien.copy()
+        bang_tm["ten_chuan"] = (
+            bang_tm["ten_chuan"].astype("string").str.strip().str.lower()
+        )
+        if bang_tm.duplicated(subset=["ten_chuan"]).any():
+            logger.warning("hop_nhat | Bang tinh_mien co ten_chuan trung, giu dong dau.")
+            bang_tm = bang_tm.drop_duplicates(subset=["ten_chuan"], keep="first")
 
         # 1. Ghep GeoNames voi tinh_mien de kiem tra khoa khong khop
-        luoi_mien = geonames_sach.merge(
-            bang_tm[["ten_chuan", "ten_tinh", "vung_kt_xh", "mien", "mien_day_du"]],
+        luoi_mien = bang_gn.merge(
+            bang_tm[list(self._COT_TINH_MIEN)],
             on="ten_chuan",
             how="left",
+            validate="many_to_one",
+            indicator=True,
         )
-        so_o_khong_khop_mien = int(luoi_mien["mien"].isna().sum())
+        khop_mien = (luoi_mien["_merge"] == "both") & luoi_mien["mien"].notna()
+        so_o_khong_khop_mien = int((~khop_mien).sum())
         if so_o_khong_khop_mien > 0:
             logger.warning(
                 "hop_nhat | Co %d o luoi GeoNames khong khop tinh_mien.csv, se loai bo.",
                 so_o_khong_khop_mien,
             )
-            luoi_mien = luoi_mien.dropna(subset=["mien"])
+            luoi_mien = luoi_mien.loc[khop_mien]
+        luoi_mien = luoi_mien.drop(columns=["_merge"])
 
         # 2. Ghep ERA5 voi luoi dat lien Viet Nam
         vao_era5 = len(era5_sach)
+        cot_luoi = ["latitude_grid", "longitude_grid", "admin1_code", *self._COT_TINH_MIEN]
         ket_qua = era5_sach.merge(
-            luoi_mien[
-                [
-                    "latitude_grid",
-                    "longitude_grid",
-                    "admin1_code",
-                    "ten_chuan",
-                    "ten_tinh",
-                    "vung_kt_xh",
-                    "mien",
-                    "mien_day_du",
-                ]
-            ],
+            luoi_mien[cot_luoi],
             left_on=["latitude", "longitude"],
             right_on=["latitude_grid", "longitude_grid"],
             how="inner",
+            validate="many_to_one",
         ).drop(columns=["latitude_grid", "longitude_grid"])
 
         logger.info(
@@ -150,6 +183,18 @@ class BoHopNhat:
 
 class BoPhanTich:
     """Tinh cac bang tong hop va tra loi cau hoi phan tich mua theo gio va mien."""
+
+    _COT_CUONG_DO_MUA: tuple[str, ...] = (
+        "cuong_do_tb_gio_mua_mm",
+        "cuong_do_trung_vi_mm",
+        "cuong_do_p90_mm",
+        "do_lech_chuan_mm",
+    )
+    _COT_LAM_TRON: tuple[str, ...] = (
+        "tan_suat_mua_pct",
+        "cuong_do_tb_chung_mm",
+        *_COT_CUONG_DO_MUA,
+    )
 
     def __init__(self, quy_tac: CauHinhPhanTich) -> None:
         """Khoi tao bo phan tich voi cau hinh nguong mua va khung gio.
@@ -219,7 +264,7 @@ class BoPhanTich:
             Bang moi da co du cac cot dan xuat phuc vu tong hop.
 
         Ngoai le:
-            LoiDuLieu: khi df rong.
+            LoiDuLieu: khi df rong, valid_time/tp loi hoac mien ngoai cau hinh.
             LoiThieuCot: khi thieu valid_time hoac tp.
         """
         if df.empty:
@@ -228,8 +273,8 @@ class BoPhanTich:
 
         ket_qua = df.copy()
         tg = pd.to_datetime(ket_qua["valid_time"], errors="coerce")
-        if tg.isna().all():
-            raise LoiDuLieu("Cot 'valid_time' toan gia tri thieu hoac sai dinh dang.")
+        if tg.isna().any():
+            raise LoiDuLieu("Cot 'valid_time' co gia tri thieu hoac sai dinh dang.")
 
         tp_so = pd.to_numeric(ket_qua["tp"], errors="coerce")
         if tp_so.isna().all():
@@ -263,28 +308,10 @@ class BoPhanTich:
             ket_qua["mien"] = mien_hop_le.astype(kieu_mien)
         return ket_qua
 
-    def tong_hop(self, df: pd.DataFrame, theo: list[str]) -> pd.DataFrame:
-        """Tong hop tan suat mua va cuong do mua theo danh sach cot nhom.
-
-        Tham so:
-            df: bang du lieu da lam sach va hop nhat.
-            theo: danh sach ten cot dung de gom nhom (vd: ['mien', 'khung_gio']).
-
-        Tra ve:
-            Bang thong ke mo ta gom so_gio_quan_trac, so_gio_mua, tan_suat_mua_pct,
-            cuong_do_tb_chung_mm, cuong_do_tb_gio_mua_mm, cuong_do_trung_vi_mm,
-            cuong_do_p90_mm va do_lech_chuan_mm.
-
-        Ngoai le:
-            LoiDuLieu: khi df rong hoac danh sach `theo` rong.
-            LoiThieuCot: khi mot cot trong `theo` khong co trong df.
-        """
-        if df.empty:
-            raise LoiDuLieu("Bang du lieu tong hop rong.")
-        if not theo:
-            raise LoiDuLieu("Danh sach cot nhom `theo` khong duoc rong.")
-
-        du_lieu = self.gan_cot_dan_xuat(df)
+    def _tong_hop_da_gan_cot(
+        self, du_lieu: pd.DataFrame, theo: list[str]
+    ) -> pd.DataFrame:
+        """Thuc hien groupby thong ke mo ta tren bang da goi gan_cot_dan_xuat()."""
         BoNapDuLieu.kiem_tra_cot(du_lieu, theo)
         for cot in theo:
             if du_lieu[cot].isna().all():
@@ -293,7 +320,7 @@ class BoPhanTich:
         chung = (
             du_lieu.groupby(theo, observed=True, as_index=False)
             .agg(
-                so_gio_quan_trac=("tp", "size"),
+                so_gio_quan_trac=("tp", "count"),
                 so_gio_mua=("co_mua", "sum"),
                 cuong_do_tb_chung_mm=("tp", "mean"),
             )
@@ -305,12 +332,7 @@ class BoPhanTich:
 
         du_lieu_mua = du_lieu.loc[du_lieu["co_mua"]]
         if du_lieu_mua.empty:
-            for cot in (
-                "cuong_do_tb_gio_mua_mm",
-                "cuong_do_trung_vi_mm",
-                "cuong_do_p90_mm",
-                "do_lech_chuan_mm",
-            ):
+            for cot in self._COT_CUONG_DO_MUA:
                 chung[cot] = 0.0
             ket_qua = chung
         else:
@@ -327,24 +349,36 @@ class BoPhanTich:
             )
             chi_tiet_mua = chi_tiet_mua.merge(p90, on=theo, how="left")
             ket_qua = chung.merge(chi_tiet_mua, on=theo, how="left")
-            for cot in (
-                "cuong_do_tb_gio_mua_mm",
-                "cuong_do_trung_vi_mm",
-                "cuong_do_p90_mm",
-                "do_lech_chuan_mm",
-            ):
+            for cot in self._COT_CUONG_DO_MUA:
                 ket_qua[cot] = ket_qua[cot].fillna(0.0)
 
-        cac_cot_lam_tron = [
-            "tan_suat_mua_pct",
-            "cuong_do_tb_chung_mm",
-            "cuong_do_tb_gio_mua_mm",
-            "cuong_do_trung_vi_mm",
-            "cuong_do_p90_mm",
-            "do_lech_chuan_mm",
-        ]
+        cac_cot_lam_tron = list(self._COT_LAM_TRON)
         ket_qua[cac_cot_lam_tron] = ket_qua[cac_cot_lam_tron].round(4)
         return ket_qua.sort_values(theo).reset_index(drop=True)
+
+    def tong_hop(self, df: pd.DataFrame, theo: list[str]) -> pd.DataFrame:
+        """Tong hop tan suat mua va cuong do mua theo danh sach cot nhom.
+
+        Tham so:
+            df: bang du lieu da lam sach va hop nhat.
+            theo: danh sach ten cot dung de gom nhom (vd: ['mien', 'khung_gio']).
+
+        Tra ve:
+            Bang thong ke mo ta gom so_gio_quan_trac, so_gio_mua, tan_suat_mua_pct,
+            cuong_do_tb_chung_mm, cuong_do_tb_gio_mua_mm, cuong_do_trung_vi_mm,
+            cuong_do_p90_mm va do_lech_chuan_mm.
+
+        Ngoai le:
+            LoiDuLieu: khi df rong, danh sach `theo` rong hoac cot nhom toan thieu.
+            LoiThieuCot: khi mot cot trong `theo` khong co trong df.
+        """
+        if df.empty:
+            raise LoiDuLieu("Bang du lieu tong hop rong.")
+        if not theo:
+            raise LoiDuLieu("Danh sach cot nhom `theo` khong duoc rong.")
+
+        du_lieu = self.gan_cot_dan_xuat(df)
+        return self._tong_hop_da_gan_cot(du_lieu, theo)
 
     def tra_loi_cau_hoi(self, df: pd.DataFrame) -> dict[str, object]:
         """Tinh cac so lieu tra loi truc tiep cau hoi phan tich cua nhom.
@@ -356,14 +390,16 @@ class BoPhanTich:
             Tu dien cac con so va chuoi tra loi cho ket_qua/tom_tat.json.
 
         Ngoai le:
-            LoiDuLieu: khi df rong.
+            LoiDuLieu: khi df rong hoac khong co nhom khung_gio hop le.
             LoiThieuCot: khi thieu cot mien, valid_time hoac tp.
         """
         du_lieu = self.gan_cot_dan_xuat(df)
         BoNapDuLieu.kiem_tra_cot(du_lieu, ("mien",))
 
-        theo_kg = self.tong_hop(du_lieu, ["khung_gio"])
-        theo_mien_kg = self.tong_hop(du_lieu, ["mien", "khung_gio"])
+        theo_kg = self._tong_hop_da_gan_cot(du_lieu, ["khung_gio"])
+        if theo_kg.empty:
+            raise LoiDuLieu("Khong co nhom khung_gio hop le de tra loi cau hoi.")
+        theo_mien_kg = self._tong_hop_da_gan_cot(du_lieu, ["mien", "khung_gio"])
 
         dong_kg_dinh = theo_kg.loc[theo_kg["tan_suat_mua_pct"].idxmax()]
 

@@ -74,20 +74,54 @@ class BoVeBieuDo:
             f"bo_phan_tich={self._bo_phan_tich!r})"
         )
 
+    @property
+    def cau_hinh(self) -> CauHinhBieuDo:
+        """Tra ve doi tuong cau hinh bieu do hien tai.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Doi tuong CauHinhBieuDo.
+
+        Ngoai le:
+            Khong co.
+        """
+        return self._cau_hinh
+
     def _nhan_mien(self, ma_mien: str) -> str:
         """Doi ma mien (Bac/Trung/Nam) sang ten hien thi tieng Viet."""
         return _NHAN_MIEN.get(ma_mien, ma_mien)
+
+    def _nhan_giai_doan(self, du_lieu: pd.DataFrame) -> str:
+        """Dinh dang khoang thoi gian mua vat ly tu du_lieu (vd: '1/2024-9/2026')."""
+        tg_mua = pd.to_datetime(du_lieu["valid_time"]) - pd.Timedelta(hours=1)
+        bd, kt = tg_mua.min(), tg_mua.max()
+        if (bd.year, bd.month) == (kt.year, kt.month):
+            return f"{bd.month}/{bd.year}"
+        return f"{bd.month}/{bd.year}-{kt.month}/{kt.year}"
+
+    def _luu_hinh(self, fig: plt.Figure, tep_ra: Path) -> Path:
+        """Can bo cuc, xuat tep PNG theo dpi cau hinh va dong hinh de giai phong RAM."""
+        fig.tight_layout()
+        fig.savefig(tep_ra, dpi=self._cau_hinh.dpi)
+        plt.close(fig)
+        return tep_ra
 
     def _ve_h1_dien_bien_24h(
         self,
         theo_mien_gio: pd.DataFrame,
         tep_ra: Path,
+        nhan_gd: str,
     ) -> Path:
         """Ve hinh 1: dien bien 24 gio ve tan suat (%) va cuong do mua (mm/gio)."""
         qt = self._bo_phan_tich.quy_tac
-        kg_tt = next(kg for kg in qt.khung_gio if kg.nhan == qt.khung_gio_tan_tam)
+        kg_tt = next(
+            (kg for kg in qt.khung_gio if kg.nhan == qt.khung_gio_tan_tam),
+            None,
+        )
 
-        fig, axs = plt.subplots(1, 2, figsize=(13, 5), dpi=self._cau_hinh.dpi)
+        fig, axs = plt.subplots(1, 2, figsize=(13, 5))
         cau_hinh_o = [
             (
                 axs[0],
@@ -104,13 +138,14 @@ class BoVeBieuDo:
         ]
 
         for ax, cot_y, nhan_y, tieu_de in cau_hinh_o:
-            ax.axvspan(
-                kg_tt.gio_bat_dau,
-                kg_tt.gio_ket_thuc,
-                color=self._cau_hinh.mau_tan_tam,
-                alpha=0.55,
-                label=f"Giờ tan tầm ({qt.khung_gio_tan_tam})",
-            )
+            if kg_tt is not None:
+                ax.axvspan(
+                    kg_tt.gio_bat_dau,
+                    kg_tt.gio_ket_thuc,
+                    color=self._cau_hinh.mau_tan_tam,
+                    alpha=0.55,
+                    label=f"Giờ tan tầm ({qt.khung_gio_tan_tam})",
+                )
             for mien in qt.thu_tu_mien:
                 nhom = theo_mien_gio.loc[theo_mien_gio["mien"].astype(str) == mien]
                 if nhom.empty:
@@ -138,19 +173,17 @@ class BoVeBieuDo:
             ax.legend(frameon=True, fontsize=9)
 
         fig.suptitle(
-            "Phân hóa tần suất và cường độ mưa theo 24 giờ giữa ba miền (1/2024-9/2026)",
+            f"Phân hóa tần suất và cường độ mưa theo 24 giờ giữa ba miền ({nhan_gd})",
             fontsize=13,
             fontweight="bold",
         )
-        fig.tight_layout()
-        fig.savefig(tep_ra, dpi=self._cau_hinh.dpi)
-        plt.close(fig)
-        return tep_ra
+        return self._luu_hinh(fig, tep_ra)
 
     def _ve_h2_khung_gio_va_tan_tam(
         self,
         theo_mien_kg: pd.DataFrame,
         tep_ra: Path,
+        nhan_gd: str,
     ) -> Path:
         """Ve hinh 2: bieu do cot nhom so sanh tan suat mua (%) theo 6 khung gio."""
         qt = self._bo_phan_tich.quy_tac
@@ -161,7 +194,7 @@ class BoVeBieuDo:
         vi_tri = np.arange(len(ds_kg))
         do_rong = 0.25
 
-        fig, ax = plt.subplots(figsize=(11, 5.2), dpi=self._cau_hinh.dpi)
+        fig, ax = plt.subplots(figsize=(11, 5.2))
 
         if qt.khung_gio_tan_tam in ds_kg:
             idx_tt = ds_kg.index(qt.khung_gio_tan_tam)
@@ -205,7 +238,7 @@ class BoVeBieuDo:
                 )
 
         ax.set_title(
-            "So sánh tần suất xuất hiện mưa theo khung giờ giữa ba miền (1/2024-9/2026)",
+            f"So sánh tần suất xuất hiện mưa theo khung giờ giữa ba miền ({nhan_gd})",
             fontsize=12,
             fontweight="bold",
         )
@@ -219,11 +252,7 @@ class BoVeBieuDo:
         )
         ax.grid(True, axis="y", linestyle="--", alpha=0.35)
         ax.legend(frameon=True, fontsize=9)
-
-        fig.tight_layout()
-        fig.savefig(tep_ra, dpi=self._cau_hinh.dpi)
-        plt.close(fig)
-        return tep_ra
+        return self._luu_hinh(fig, tep_ra)
 
     def _ve_h3_boxplot_cuong_do(
         self,
@@ -252,14 +281,16 @@ class BoVeBieuDo:
                         self._cau_hinh.mau_mien.get(mien, "#555555"),
                     )
                 )
+        co_hcm = False
         if "ten_chuan" in df_tt_mua.columns:
             hcm_vals = df_tt_mua.loc[
                 df_tt_mua["ten_chuan"] == "ho chi minh", "tp"
             ].to_numpy()
             if len(hcm_vals) > 0:
                 nhom_tt.append(("★ TP. Hồ Chí Minh", hcm_vals, "#d62728"))
+                co_hcm = True
 
-        fig, axs = plt.subplots(1, 2, figsize=(14, 5.4), dpi=self._cau_hinh.dpi)
+        fig, axs = plt.subplots(1, 2, figsize=(14, 5.4))
         kieu_mean = {
             "marker": "D",
             "markerfacecolor": "crimson",
@@ -304,8 +335,9 @@ class BoVeBieuDo:
             for patch, (_, _, mau) in zip(bp2["boxes"], nhom_tt):
                 patch.set_facecolor(mau)
                 patch.set_alpha(0.6)
+        pham_vi_b = "3 miền & TP.HCM" if co_hcm else "3 miền"
         axs[1].set_title(
-            f"B. Cường độ mưa giờ tan tầm ({tan_tam}): 3 miền & TP.HCM",
+            f"B. Cường độ mưa giờ tan tầm ({tan_tam}): {pham_vi_b}",
             fontsize=10.8,
             fontweight="bold",
         )
@@ -319,19 +351,17 @@ class BoVeBieuDo:
             fontsize=12,
             fontweight="bold",
         )
-        fig.tight_layout()
-        fig.savefig(tep_ra, dpi=self._cau_hinh.dpi)
-        plt.close(fig)
-        return tep_ra
+        return self._luu_hinh(fig, tep_ra)
 
     def _ve_h4_ban_do_toa_do_tan_tam(
         self,
         theo_toa_do_tt: pd.DataFrame,
         tep_ra: Path,
+        nhan_gd: str,
     ) -> Path:
         """Ve hinh 4: ban do toa do xac suat (%) va cuong do (mm/gio) gio tan tam."""
         tan_tam = self._bo_phan_tich.quy_tac.khung_gio_tan_tam
-        fig, axs = plt.subplots(1, 2, figsize=(11.5, 6.2), dpi=self._cau_hinh.dpi)
+        fig, axs = plt.subplots(1, 2, figsize=(11.5, 6.2))
         cau_hinh_o = [
             (
                 axs[0],
@@ -375,14 +405,11 @@ class BoVeBieuDo:
 
         fig.suptitle(
             f"Phân bố xác suất và cường độ mưa giờ tan tầm ({tan_tam})"
-            " trên lưới 0.25° (1/2024-9/2026)",
+            f" trên lưới 0.25° ({nhan_gd})",
             fontsize=12,
             fontweight="bold",
         )
-        fig.tight_layout()
-        fig.savefig(tep_ra, dpi=self._cau_hinh.dpi)
-        plt.close(fig)
-        return tep_ra
+        return self._luu_hinh(fig, tep_ra)
 
     def _ve_h5_scatter_bac_vs_nam(
         self,
@@ -410,9 +437,7 @@ class BoVeBieuDo:
             ),
         ]
 
-        fig, axs = plt.subplots(
-            1, 2, figsize=(14, 5.8), dpi=self._cau_hinh.dpi, sharey=True
-        )
+        fig, axs = plt.subplots(1, 2, figsize=(14, 5.8), sharey=True)
 
         for ax, (ma_mien, tieu_de, kieu_vung) in zip(axs, cau_hinh_o):
             nhom_mien = theo_tinh_tt.loc[
@@ -422,20 +447,20 @@ class BoVeBieuDo:
                 continue
             x = nhom_mien["tan_suat_mua_pct"]
             y = nhom_mien["cuong_do_tb_gio_mua_mm"]
-            r_p = float(x.corr(y))
-            r_s = float(x.rank().corr(y.rank()))
-
-            he_so = np.polyfit(x, y, 1)
-            x_line = np.linspace(float(x.min()) - 0.8, float(x.max()) + 0.8, 100)
-            ax.plot(
-                x_line,
-                he_so[0] * x_line + he_so[1],
-                color="#444444",
-                linestyle="--",
-                linewidth=1.6,
-                alpha=0.8,
-                label=f"Xu hướng tuyến tính (r={r_p:+.2f}, ρ={r_s:+.2f})",
-            )
+            if x.nunique() >= 2 and y.nunique() >= 2:
+                r_p = float(x.corr(y))
+                r_s = float(x.rank().corr(y.rank()))
+                he_so = np.polyfit(x, y, 1)
+                x_line = np.linspace(float(x.min()) - 0.8, float(x.max()) + 0.8, 100)
+                ax.plot(
+                    x_line,
+                    he_so[0] * x_line + he_so[1],
+                    color="#444444",
+                    linestyle="--",
+                    linewidth=1.6,
+                    alpha=0.8,
+                    label=f"Xu hướng tuyến tính (r={r_p:+.2f}, ρ={r_s:+.2f})",
+                )
 
             for vung, (mau, marker) in kieu_vung.items():
                 sub = nhom_mien.loc[nhom_mien["vung_kt_xh"] == vung]
@@ -483,10 +508,7 @@ class BoVeBieuDo:
             fontsize=13,
             fontweight="bold",
         )
-        fig.tight_layout()
-        fig.savefig(tep_ra, dpi=self._cau_hinh.dpi)
-        plt.close(fig)
-        return tep_ra
+        return self._luu_hinh(fig, tep_ra)
 
     def ve_tat_ca(self, df: pd.DataFrame, thu_muc_ra: str | Path) -> list[Path]:
         """Ve day du 5 bieu do ket qua chinh thuc va luu vao thu_muc_ra.
@@ -510,15 +532,24 @@ class BoVeBieuDo:
         thu_muc.mkdir(parents=True, exist_ok=True)
 
         du_lieu = self._bo_phan_tich.gan_cot_dan_xuat(df)
-        theo_mien_gio = self._bo_phan_tich.tong_hop(du_lieu, ["mien", "gio"])
-        theo_mien_kg = self._bo_phan_tich.tong_hop(du_lieu, ["mien", "khung_gio"])
+        nhan_gd = self._nhan_giai_doan(du_lieu)
+        theo_mien_gio = self._bo_phan_tich._tong_hop_da_gan_cot(
+            du_lieu, ["mien", "gio"]
+        )
+        theo_mien_kg = self._bo_phan_tich._tong_hop_da_gan_cot(
+            du_lieu, ["mien", "khung_gio"]
+        )
 
         ds_hinh = [
             self._ve_h1_dien_bien_24h(
-                theo_mien_gio, thu_muc / "h1_dien_bien_24h_theo_mien.png"
+                theo_mien_gio,
+                thu_muc / "h1_dien_bien_24h_theo_mien.png",
+                nhan_gd,
             ),
             self._ve_h2_khung_gio_va_tan_tam(
-                theo_mien_kg, thu_muc / "h2_tan_suat_theo_khung_gio.png"
+                theo_mien_kg,
+                thu_muc / "h2_tan_suat_theo_khung_gio.png",
+                nhan_gd,
             ),
             self._ve_h3_boxplot_cuong_do(
                 du_lieu, thu_muc / "h3_boxplot_cuong_do_mua.png"
@@ -529,18 +560,20 @@ class BoVeBieuDo:
         df_tt = du_lieu.loc[du_lieu["khung_gio"].astype(str) == tan_tam]
 
         if not df_tt.empty and {"latitude", "longitude"}.issubset(df_tt.columns):
-            theo_toa_do_tt = self._bo_phan_tich.tong_hop(
+            theo_toa_do_tt = self._bo_phan_tich._tong_hop_da_gan_cot(
                 df_tt, ["latitude", "longitude"]
             )
             ds_hinh.append(
                 self._ve_h4_ban_do_toa_do_tan_tam(
-                    theo_toa_do_tt, thu_muc / "h4_ban_do_toa_do_tan_tam.png"
+                    theo_toa_do_tt,
+                    thu_muc / "h4_ban_do_toa_do_tan_tam.png",
+                    nhan_gd,
                 )
             )
 
         cot_scatter = {"ten_chuan", "ten_tinh", "vung_kt_xh", "mien"}
         if not df_tt.empty and cot_scatter.issubset(df_tt.columns):
-            theo_tinh_tt = self._bo_phan_tich.tong_hop(
+            theo_tinh_tt = self._bo_phan_tich._tong_hop_da_gan_cot(
                 df_tt, ["ten_chuan", "ten_tinh", "vung_kt_xh", "mien"]
             )
             if (
