@@ -139,23 +139,23 @@ phan_tich:
   nguong_gio_mua_mm: 0.1
   khung_gio_tan_tam: "16:00-19:00"
   khung_gio:
-    - nhan: "00:00-03:00"
+    - nhan: "00:00-04:00"
       gio_bat_dau: 0
       gio_ket_thuc: 3
-    - nhan: "04:00-07:00"
+    - nhan: "04:00-08:00"
       gio_bat_dau: 4
       gio_ket_thuc: 7
-    - nhan: "08:00-11:00"
+    - nhan: "08:00-12:00"
       gio_bat_dau: 8
       gio_ket_thuc: 11
-    - nhan: "12:00-15:00"
+    - nhan: "12:00-16:00"
       gio_bat_dau: 12
       gio_ket_thuc: 15
     - nhan: "16:00-19:00"
       gio_bat_dau: 16
-      gio_ket_thuc: 19
-    - nhan: "20:00-23:00"
-      gio_bat_dau: 20
+      gio_ket_thuc: 18
+    - nhan: "19:00-24:00"
+      gio_bat_dau: 19
       gio_ket_thuc: 23
   thu_tu_mien:
     - "Bac"

@@ -4,7 +4,8 @@ from pathlib import Path
 
 import matplotlib
 
-matplotlib.use("Agg")
+if "inline" not in matplotlib.get_backend().lower():
+    matplotlib.use("Agg")
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -21,14 +22,15 @@ _NHAN_MIEN: dict[str, str] = {
 }
 
 _LECH_NHAN_TINH: dict[str, tuple[int, int]] = {
-    "tuyen quang": (-68, 6),
+    "tuyen quang": (-70, -2),
     "lao cai": (6, 8),
     "dien bien": (6, -12),
-    "thai nguyen": (6, 6),
+    "thai nguyen": (6, 9),
     "son la": (-42, -12),
     "cao bang": (6, -10),
-    "vinh long": (6, -11),
-    "can tho": (6, 6),
+    "vinh long": (6, -12),
+    "can tho": (6, 10),
+    "an giang": (8, -2),
 }
 
 
@@ -54,6 +56,23 @@ class BoVeBieuDo:
         """
         self._cau_hinh = cau_hinh_bd
         self._bo_phan_tich = bo_phan_tich
+
+    def __repr__(self) -> str:
+        """Tra ve chuoi bieu dien gon cua bo ve bieu do.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Chuoi bieu dien do phan giai dpi va bo phan tich di kem.
+
+        Ngoai le:
+            Khong co.
+        """
+        return (
+            f"BoVeBieuDo(dpi={self._cau_hinh.dpi!r}, "
+            f"bo_phan_tich={self._bo_phan_tich!r})"
+        )
 
     def _nhan_mien(self, ma_mien: str) -> str:
         """Doi ma mien (Bac/Trung/Nam) sang ten hien thi tieng Viet."""
@@ -110,7 +129,7 @@ class BoVeBieuDo:
                 ax.scatter([dinh["gio"]], [dinh[cot_y]], color=mau, s=45, zorder=5)
 
             ax.set_title(tieu_de, fontsize=11, fontweight="bold")
-            ax.set_xlabel("Giờ trong ngày (UTC+7)")
+            ax.set_xlabel("Giờ bắt đầu khoảng mưa 1 giờ (UTC+7)")
             ax.set_ylabel(nhan_y)
             ax.set_xticks(range(0, 24, 2))
             ax.set_xlim(-0.5, 23.5)
