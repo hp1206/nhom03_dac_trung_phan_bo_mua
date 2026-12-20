@@ -323,12 +323,12 @@ def chay_phan_tich(
 
     b1 = bo_pt.tong_hop(df_hop_nhat, ["mien", "gio"])
     b2 = bo_pt.tong_hop(df_hop_nhat, ["mien", "khung_gio"])
-    b3 = bo_pt.tong_hop(df_hop_nhat, ["mien"])
+    b3 = bo_pt.tong_hop(df_hop_nhat, ["khung_gio"])
 
     ds_bang = [
         thu_muc_bang / "b1_tong_hop_theo_mien_va_gio.csv",
         thu_muc_bang / "b2_tong_hop_theo_mien_va_khung_gio.csv",
-        thu_muc_bang / "b3_tong_hop_theo_mien.csv",
+        thu_muc_bang / "b3_tong_hop_theo_khung_gio.csv",
     ]
     b1.to_csv(ds_bang[0], index=False)
     b2.to_csv(ds_bang[1], index=False)

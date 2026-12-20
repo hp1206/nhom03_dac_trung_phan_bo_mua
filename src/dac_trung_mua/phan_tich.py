@@ -362,12 +362,9 @@ class BoPhanTich:
         du_lieu = self.gan_cot_dan_xuat(df)
         BoNapDuLieu.kiem_tra_cot(du_lieu, ("mien",))
 
-        theo_mien = self.tong_hop(du_lieu, ["mien"])
         theo_kg = self.tong_hop(du_lieu, ["khung_gio"])
         theo_mien_kg = self.tong_hop(du_lieu, ["mien", "khung_gio"])
 
-        dong_ts_max = theo_mien.loc[theo_mien["tan_suat_mua_pct"].idxmax()]
-        dong_cd_max = theo_mien.loc[theo_mien["cuong_do_tb_gio_mua_mm"].idxmax()]
         dong_kg_dinh = theo_kg.loc[theo_kg["tan_suat_mua_pct"].idxmax()]
 
         tan_tam_nhan = self._quy_tac.khung_gio_tan_tam
@@ -379,12 +376,6 @@ class BoPhanTich:
         )
 
         ket_qua: dict[str, object] = {
-            "mien_tan_suat_mua_cao_nhat": str(dong_ts_max["mien"]),
-            "tan_suat_mua_cao_nhat_pct": round(float(dong_ts_max["tan_suat_mua_pct"]), 2),
-            "mien_cuong_do_mua_cao_nhat": str(dong_cd_max["mien"]),
-            "cuong_do_mua_cao_nhat_mm": round(
-                float(dong_cd_max["cuong_do_tb_gio_mua_mm"]), 3
-            ),
             "khung_gio_dinh_toan_quoc": str(dong_kg_dinh["khung_gio"]),
             "tan_suat_khung_gio_dinh_pct": round(
                 float(dong_kg_dinh["tan_suat_mua_pct"]), 2

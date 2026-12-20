@@ -106,7 +106,7 @@ def test_tra_loi_cau_hoi_hop_le(bang_phan_tich_mau: pd.DataFrame) -> None:
 
     assert len(kq) >= 3
     assert all(isinstance(v, (int, float, str)) for v in kq.values())
-    assert kq["mien_cuong_do_mua_cao_nhat"] == "Nam"
+    assert kq["khung_gio_dinh_nam"] == "12:00-16:00"
     assert kq["khung_gio_dinh_toan_quoc"] == "12:00-16:00"
     assert kq["tan_tam_la_cao_nhat_toan_quoc"] == "Khong"
 
