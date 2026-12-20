@@ -94,3 +94,28 @@ def test_chay_cli_thieu_cau_hinh(capsys: pytest.CaptureFixture[str]) -> None:
     assert ma != 0
     assert "Traceback" not in err
     assert "khong_ton_tai.yaml" in err
+
+
+def test_ve_bieu_do_mien_khong_hop_le(
+    bang_bieu_do_mau: pd.DataFrame, tmp_path: Path
+) -> None:
+    """Ca bien: cot mien toan gia tri ngoai cau hinh phai phat LoiDuLieu."""
+    df_loi = bang_bieu_do_mau.copy()
+    df_loi["mien"] = None
+    with pytest.raises(LoiDuLieu):
+        ve_bieu_do(df_loi, tmp_path)
+
+
+def test_ve_bieu_do_mot_mien_khong_mua(
+    bang_bieu_do_mau: pd.DataFrame, tmp_path: Path
+) -> None:
+    """Ca bien: 1 mien co 0 gio mua van ve duoc bieu do ma khong loi NaN."""
+    df_kho = bang_bieu_do_mau.copy()
+    df_kho.loc[df_kho["mien"] == "Trung", "tp"] = 0.0
+    ds_hinh = ve_bieu_do(df_kho, tmp_path / "hinh_kho")
+
+    assert len(ds_hinh) >= 3
+    for p in ds_hinh:
+        assert p.is_file()
+        assert p.stat().st_size > 0
+

@@ -15,6 +15,7 @@ import json
 import logging
 from pathlib import Path
 import platform
+import random
 import sys
 import time
 
@@ -482,6 +483,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         tep_cau_hinh = _tu_goc(Path(args.cau_hinh))
         cfg = CauHinh.tu_yaml(tep_cau_hinh)
+        random.seed(cfg.du_an.seed)
         np.random.seed(cfg.du_an.seed)
 
         _thiet_lap_nhat_ky(
@@ -545,6 +547,10 @@ def main(argv: list[str] | None = None) -> int:
     except (LoiDuAn, OSError, ValueError) as exc:
         logger.error("Loi khi chay giai doan '%s': %s", args.giai_doan, exc)
         print(f"Loi ({args.giai_doan}): {exc}", file=sys.stderr)
+        return 1
+    except Exception as exc:
+        logger.error("Loi ngoai du kien o giai doan '%s': %s", args.giai_doan, exc)
+        print(f"Loi khong xac dinh ({args.giai_doan}): {exc}", file=sys.stderr)
         return 1
 
 
